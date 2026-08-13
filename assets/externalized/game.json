@@ -281,5 +281,9 @@
   //  Threshold (numerator) above which a suppressed soldier drops to a lower stance.
   //  Set to 0 to make soldiers always react (1.13 behaviour); raise it to make them even more resistant (it's not the same as suppression tolerance).
   //  vanilla setting: 130
-  "suppression_fire_reaction_threshold": 130
+  "suppression_fire_reaction_threshold": 130,
+
+  //  Show the APs lost to suppression fire above the soldier, the way damage is shown.
+  //  vanilla setting: false
+  "show_suppression_ap_loss": false
 }
