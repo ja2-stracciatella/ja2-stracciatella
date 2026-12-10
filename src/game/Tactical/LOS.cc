@@ -3211,8 +3211,6 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	FLOAT dStartX;
 	FLOAT dStartY;
 
-	DOUBLE ddOrigHorizAngle;
-	DOUBLE ddOrigVerticAngle;
 	DOUBLE ddHorizAngle;
 	DOUBLE ddVerticAngle;
 	DOUBLE ddAdjustedHorizAngle;
@@ -3241,6 +3239,9 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	d2DDistance = Distance2D( dDeltaX, dDeltaY );
 	iDistance = (INT32) d2DDistance;
 
+	DOUBLE ddOrigHorizAngle = atan2(dDeltaY, dDeltaX);
+	DOUBLE ddOrigVerticAngle = atan2(dDeltaZ, (d2DDistance * 2.56f));
+
 	if ( d2DDistance != iDistance )
 	{
 		iDistance += 1;
@@ -3251,9 +3252,6 @@ INT8 FireBulletGivenTarget(SOLDIERTYPE* const pFirer, const FLOAT dEndX, const F
 	{	// see visual explanation in #2587
 		iDistance += 1;
 	}
-
-	ddOrigHorizAngle = atan2( dDeltaY, dDeltaX );
-	ddOrigVerticAngle = atan2( dDeltaZ, (d2DDistance * 2.56f) );
 
 	ubShots = 1;
 
