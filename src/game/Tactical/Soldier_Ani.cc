@@ -2976,6 +2976,13 @@ BOOLEAN HandleSoldierDeath( SOLDIERTYPE *pSoldier , BOOLEAN *pfMadeCorpse )
 				SLOGD("Releasesoldierattacker, code 497 = handle soldier death");
 				ReleaseSoldiersAttacker( pSoldier );
 			}
+			else if ( pSoldier->bBeingAttackedCount > 1 )
+			{
+				// Release hits the corpse won't finish
+				pSoldier->bBeingAttackedCount--;
+				SLOGD("Releasesoldierattacker, pending hits on external death");
+				ReleaseSoldiersAttacker( pSoldier );
+			}
 		}
 
 		if ( !( *pfMadeCorpse ) )

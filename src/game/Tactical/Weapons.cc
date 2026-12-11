@@ -1255,6 +1255,11 @@ void UseHandToHand(SOLDIERTYPE* const pSoldier, INT16 const sTargetGridNo, BOOLE
 			}
 		}
 	}
+	else
+	{
+		SLOGD("Freeing up attacker - no target in HTH attack");
+		FreeUpAttacker(pSoldier);
+	}
 
 	// possibly reduce monster smell (gunpowder smell)
 	if ( pSoldier->bMonsterSmell > 0 && Random( 5 ) == 0 )
