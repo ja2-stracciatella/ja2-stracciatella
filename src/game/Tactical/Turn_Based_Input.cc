@@ -1555,24 +1555,8 @@ static void HandleModNone(UINT32 const key, UIEventKind* const new_event)
 		case 'p': HandleStanceChangeFromUIKeys(ANIM_PRONE); break;
 
 		case 'r':
-		{
-			SOLDIERTYPE* const sel = GetSelectedMan();
-			if (sel && !MercInWater(sel) && !(sel->uiStatusFlags & SOLDIER_ROBOT))
-			{
-				// Change selected merc to run
-				if (sel->usUIMovementMode != WALKING && sel->usUIMovementMode != RUNNING)
-				{
-					UIHandleSoldierStanceChange(sel, ANIM_STAND);
-				}
-				else
-				{
-					sel->usUIMovementMode = RUNNING;
-					gfPlotNewMovement     = TRUE;
-				}
-				sel->fUIMovementFast = 1;
-			}
+			HandleRunFromUIKeys();
 			break;
-		}
 
 		case 's':
 			if (GetSelectedMan())
@@ -3287,6 +3271,47 @@ static void ToggleMapEdgepoints(void)
 		HideMapEdgepoints();
 	}
 	SetRenderFlags( RENDER_FLAG_FULL );
+}
+
+
+static void MakeMercRun(SOLDIERTYPE& s)
+{
+	if (MercInWater(&s) || (s.uiStatusFlags & SOLDIER_ROBOT)) return;
+
+	if (s.usUIMovementMode != WALKING && s.usUIMovementMode != RUNNING)
+	{
+		UIHandleSoldierStanceChange(&s, ANIM_STAND);
+	}
+	else
+	{
+		s.usUIMovementMode = RUNNING;
+		gfPlotNewMovement  = TRUE;
+	}
+	s.fUIMovementFast = 1;
+}
+
+
+void HandleRunFromUIKeys()
+{
+	// If we have multiple guys selected, make all of them run, like the stance
+	// changes in HandleStanceChangeFromUIKeys(). A multi selection move uses the
+	// stance of each merc, so only making the selected merc stand up and run
+	// would leave the others crouching or crawling.
+	if (gTacticalStatus.fAtLeastOneGuyOnMultiSelect)
+	{
+		FOR_EACH_IN_TEAM(s, OUR_TEAM)
+		{
+			if (s->bInSector && s->uiStatusFlags & SOLDIER_MULTI_SELECTED)
+			{
+				MakeMercRun(*s);
+			}
+		}
+	}
+	else
+	{
+		SOLDIERTYPE* const sel = GetSelectedMan();
+		if (sel != NULL) MakeMercRun(*sel);
+	}
 }
 
 
