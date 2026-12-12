@@ -42,6 +42,7 @@
 #include "Soldier_Add.h"
 #include "Soldier_Macros.h"
 #include "Soldier_Functions.h"
+#include "Soldier_Tile.h"
 #include "Assignments.h"
 #include "Squads.h"
 #include "Strategic_Movement.h"
@@ -5213,10 +5214,10 @@ void SetInterfaceHeightLevel( )
 }
 
 
-BOOLEAN ValidQuickExchangePosition(void)
+// Whether the selected merc could exchange places with the civ or militia under the cursor
+static BOOLEAN IsQuickExchangeTargetUnderCursor()
 {
 	BOOLEAN fOnValidGuy = FALSE;
-	static BOOLEAN fOldOnValidGuy = FALSE;
 
 	// Check if we over a civ
 	const SOLDIERTYPE* const pOverSoldier = gUIFullTarget;
@@ -5249,6 +5250,15 @@ BOOLEAN ValidQuickExchangePosition(void)
 		}
 	}
 
+	return fOnValidGuy;
+}
+
+
+BOOLEAN ValidQuickExchangePosition(void)
+{
+	static BOOLEAN fOldOnValidGuy = FALSE;
+	BOOLEAN fOnValidGuy = IsQuickExchangeTargetUnderCursor();
+
 	if ( fOldOnValidGuy != fOnValidGuy )
 	{
 		// Update timer....
@@ -5267,6 +5277,20 @@ BOOLEAN ValidQuickExchangePosition(void)
 	}
 
 	return( fOnValidGuy );
+}
+
+
+bool HandleTouchQuickExchange()
+{
+	SOLDIERTYPE* const sel = GetSelectedMan();
+	SOLDIERTYPE* const tgt = gUIFullTarget;
+	if (!sel || !tgt) return false;
+	if (!IsQuickExchangeTargetUnderCursor()) return false;
+	if (!CanExchangePlaces(sel, tgt, TRUE)) return false;
+
+	// Same as exchanging places with a mouse click in HandleMoveModeInteractiveClick()
+	SwapMercPositions(*sel, *tgt);
+	return true;
 }
 
 

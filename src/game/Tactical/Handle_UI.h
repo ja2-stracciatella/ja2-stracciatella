@@ -310,6 +310,11 @@ extern BOOLEAN         gfResetUIMovementOptimization;
 
 BOOLEAN ValidQuickExchangePosition(void);
 
+// Exchange places with the civilian or militia under the cursor if possible.
+// Used for touch input, where the alternating talk/exchange cursor cannot be
+// timed. Returns whether the places were exchanged.
+bool HandleTouchQuickExchange();
+
 void CheckForDisabledRegionRemove(void);
 
 void HandleTacticalUILoseCursorFromOtherScreen(void);
