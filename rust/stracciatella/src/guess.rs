@@ -88,7 +88,7 @@ impl From<&MatchResourcesResult> for Percentages {
             result.differences.iter().filter(filter).count()
         };
         let num_only_in_datadir =
-            count_differences(&|d| matches!(d, Difference::OnlyExistsInPack(_, _)));
+            count_differences(&|d| matches!(d, Difference::OnlyExistsInDataDir(_, _)));
         let percentage_only_in_datadir = num_only_in_datadir as f64 / number_of_resources as f64;
         let num_only_in_pack =
             count_differences(&|d| matches!(d, Difference::OnlyExistsInPack(_, _)));
@@ -609,5 +609,23 @@ mod tests {
             .unwrap();
 
         assert_eq!(version, Some(VanillaVersion::RUSSIAN));
+    }
+
+    #[test]
+    fn percentages_should_count_differences_by_kind() {
+        let result = MatchResourcesResult {
+            number_of_resources: 4,
+            differences: vec![
+                Difference::OnlyExistsInDataDir(None, Nfc::caseless("a.sti")),
+                Difference::OnlyExistsInDataDir(None, Nfc::caseless("b.sti")),
+                Difference::OnlyExistsInPack(None, Nfc::caseless("c.sti")),
+            ],
+        };
+
+        let percentages: Percentages = (&result).into();
+
+        assert_eq!(percentages.only_exists_in_data_dir, 0.5);
+        assert_eq!(percentages.only_exists_in_pack, 0.25);
+        assert_eq!(percentages.total, 0.75);
     }
 }
