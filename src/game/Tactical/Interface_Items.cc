@@ -213,6 +213,25 @@ cache_key_t const guiMapItemDescBox{ INTERFACEDIR "/iteminfoc.sti" };
 cache_key_t const guiBullet{ INTERFACEDIR "/bullet.sti" };
 cache_key_t const guiMoneyGraphicsForDescBox{ INTERFACEDIR "/info_bil.sti" };
 cache_key_t const guiGoldKeyVO{ INTERFACEDIR "/gold_key_button.sti" };
+
+cache_key_t const guiBodyInvVO[4][2] {
+	{ // Inventory panel graphics for body type REGMALE
+		INTERFACEDIR "/inventory_normal_male.sti",
+		INTERFACEDIR "/inventory_normal_male_h.sti"
+	},
+	{ // Inventory panel graphics for body type BIGMALE
+		INTERFACEDIR "/inventory_figure_large_male.sti",
+		INTERFACEDIR "/inventory_figure_large_male_h.sti"
+	},
+	{ // Inventory panel graphics for body type STOCKYMALE
+		INTERFACEDIR "/inventory_normal_male.sti",
+		INTERFACEDIR "/inventory_normal_male_h.sti"
+	},
+	{ // Inventory panel graphics for body type REGFEMALE
+		INTERFACEDIR "/inventory_figure_female.sti",
+		INTERFACEDIR "/inventory_figure_female_h.sti"
+	}
+};
 }
 static SGPVObject const * guiItemGraphic;
 static UINT16 guiItemGraphicIndex;
@@ -417,8 +436,6 @@ static MOUSE_REGION gSMInvCamoRegion;
 static INT8 gbCompatibleAmmo[NUM_INV_SLOTS];
 INT8 gbInvalidPlacementSlot[ NUM_INV_SLOTS ];
 static UINT16 us16BPPItemCyclePlacedItemColors[20];
-static SGPVObject* guiBodyInvVO[4][2];
-
 INT8 gbCompatibleApplyItem = FALSE;
 
 
@@ -528,16 +545,6 @@ void InitInvSlotInterface(INV_REGION_DESC const* const pRegionDesc,
 	MOUSE_CALLBACK INVMoveCallback, MOUSE_CALLBACK INVClickCallback,
 	MOUSE_CALLBACK INVMoveCamoCallback, MOUSE_CALLBACK INVClickCamoCallback)
 {
-	// Load all four body type images
-	guiBodyInvVO[0][0] = AddVideoObjectFromFile(INTERFACEDIR "/inventory_normal_male.sti");
-	guiBodyInvVO[0][1] = AddVideoObjectFromFile(INTERFACEDIR "/inventory_normal_male_h.sti");
-	guiBodyInvVO[1][0] = AddVideoObjectFromFile(INTERFACEDIR "/inventory_figure_large_male.sti");
-	guiBodyInvVO[1][1] = AddVideoObjectFromFile(INTERFACEDIR "/inventory_figure_large_male_h.sti");
-	guiBodyInvVO[2][0] = AddVideoObjectFromFile(INTERFACEDIR "/inventory_normal_male.sti");
-	guiBodyInvVO[2][1] = AddVideoObjectFromFile(INTERFACEDIR "/inventory_normal_male.sti");
-	guiBodyInvVO[3][0] = AddVideoObjectFromFile(INTERFACEDIR "/inventory_figure_female.sti");
-	guiBodyInvVO[3][1] = AddVideoObjectFromFile(INTERFACEDIR "/inventory_figure_female_h.sti");
-
 	// Add camo region
 	UINT16 const x = pCamoRegion->uX;
 	UINT16 const y = pCamoRegion->uY;
@@ -636,18 +643,14 @@ void DisableInvRegions( BOOLEAN fDisable )
 void ShutdownInvSlotInterface()
 {
 	// Remove all body type panels
-	for (SGPVObject* (*i)[2] = guiBodyInvVO; i != endof(guiBodyInvVO); ++i)
+	for (auto const& bodyType : guiBodyInvVO)
 	{
-		FOR_EACH(SGPVObject*, k, *i) DeleteVideoObject(*k);
+		for (cache_key_t const& subType : bodyType) RemoveVObject(subType);
 	}
 
 	RemoveVObject(guiGoldKeyVO);
 
-	FOR_EACH(MOUSE_REGION, i, gSMInvRegion)
-	{
-		MSYS_RemoveRegion(&*i);
-	}
-
+	RemoveRegions(gSMInvRegion);
 	MSYS_RemoveRegion(&gSMInvCamoRegion);
 }
 
@@ -4958,9 +4961,7 @@ static void RemoveMoney(void)
 		//if we are in the shop keeper interface
 		if (guiCurrentScreen == SHOPKEEPER_SCREEN)
 		{
-			INVENTORY_IN_SLOT InvSlot;
-
-			InvSlot = INVENTORY_IN_SLOT{};
+			INVENTORY_IN_SLOT InvSlot{};
 
 			InvSlot.fActive = TRUE;
 			InvSlot.sItemIndex = MONEY;
