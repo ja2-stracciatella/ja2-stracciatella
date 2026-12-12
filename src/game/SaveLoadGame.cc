@@ -94,6 +94,7 @@
 #include "Strategic_AI.h"
 #include "Strategic_Event_Handler.h"
 #include "Strategic_Mines.h"
+#include "Strategic.h"
 #include "Strategic_Movement.h"
 #include "Strategic_Status.h"
 #include "Strategic_Town_Loyalty.h"
@@ -635,6 +636,7 @@ static void LoadOppListInfoFromSavedGame(HWFILE);
 static void LoadPreRandomNumbersFromSaveGameFile(HWFILE);
 static void LoadSavedMercProfiles(HWFILE, UINT32 savegame_version, bool stracLinuxFormat);
 static void LoadSoldierStructure(HWFILE, UINT32 savegame_version, bool stracLinuxFormat);
+static void RepairPlayerMercsInInvalidSector();
 static void LoadTacticalStatusFromSavedGame(HWFILE, bool stracLinuxFormat);
 static void LoadWatchedLocsFromSavedGame(HWFILE);
 static void TruncateStrategicGroupSizes(void);
@@ -1032,6 +1034,8 @@ void LoadSavedGame(const ST::string &saveName)
 
 	InitAI();
 
+	RepairPlayerMercsInInvalidSector();
+
 	// Update the mercs in the sector with the new soldier info
 	UpdateMercsInSector();
 
@@ -1424,6 +1428,48 @@ static void SaveSoldierStructure(HWFILE const f)
 		f->write(&has_keyring, sizeof(has_keyring));
 		if (!has_keyring) continue;
 		f->write(s.pKeyRing, NUM_KEYS * sizeof(KEY_ON_RING));
+	}
+}
+
+
+/* A crash while changing sectors could leave player mercs and their group in
+ * an invalid sector (e.g. sector 0/0 after the exit grid crash of #2487). The
+ * emergency savegame written at that moment could be loaded, but the squad
+ * was stuck nowhere and could not be moved. As the sector they left was still
+ * loaded, put them back there. */
+static void RepairPlayerMercsInInvalidSector()
+{
+	if (!gWorldSector.IsValid()) return;
+
+	FOR_EACH_PLAYER_GROUP(g)
+	{
+		if (g->ubSector.IsValid()) continue;
+		SLOGW("Repairing player group {} in invalid sector {},{},{}: moving it to {}",
+			g->ubGroupID, g->ubSector.x, g->ubSector.y, g->ubSector.z, gWorldSector.AsLongString());
+		g->ubSector        = gWorldSector;
+		g->ubNext          = gWorldSector;
+		g->ubPrev          = gWorldSector;
+		g->fBetweenSectors = FALSE;
+	}
+
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->sSector.IsValid()) continue;
+		if (s->bAssignment == IN_TRANSIT || s->bAssignment == ASSIGNMENT_DEAD) continue;
+		SLOGW("Repairing {} in invalid sector {},{},{}: moving to {}",
+			s->name, s->sSector.x, s->sSector.y, s->sSector.z, gWorldSector.AsLongString());
+		s->sSector         = gWorldSector;
+		s->fBetweenSectors = FALSE;
+		// Place them where they were standing, if known
+		if (s->sGridNo != NOWHERE)
+		{
+			s->ubStrategicInsertionCode = INSERTION_CODE_GRIDNO;
+			s->usStrategicInsertionData = s->sGridNo;
+		}
+		else
+		{
+			s->ubStrategicInsertionCode = INSERTION_CODE_CENTER;
+		}
 	}
 }
 
