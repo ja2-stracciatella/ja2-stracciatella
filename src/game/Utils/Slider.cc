@@ -57,6 +57,9 @@ struct SLIDER
 
 static SLIDER* pSliderHead     = NULL;
 static SLIDER* gpCurrentSlider = NULL;
+// The slider the mouse button / finger went down on. Only this slider follows
+// the pointer while it is held down.
+static SLIDER* gpPressedSlider = NULL;
 static cache_key_t const guiSliderBoxImage = INTERFACEDIR "/sliderbox.sti";
 
 
@@ -164,6 +167,11 @@ void RenderAllSliderBars(void)
 		gpCurrentSlider = NULL;
 	}
 
+	if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsMainFingerDown())
+	{
+		gpPressedSlider = NULL;
+	}
+
 	for (SLIDER* i = pSliderHead; i != NULL; i = i->pNext)
 	{
 		RenderSelectedSliderBar(i);
@@ -250,6 +258,9 @@ void RemoveSliderBar(SLIDER* s)
 	if (s->pNext) s->pNext->pPrev = s->pPrev;
 	if (s->pPrev) s->pPrev->pNext = s->pNext;
 
+	if (gpCurrentSlider == s) gpCurrentSlider = NULL;
+	if (gpPressedSlider == s) gpPressedSlider = NULL;
+
 	MSYS_RemoveRegion(&s->ScrollAreaMouseRegion);
 	delete s;
 }
@@ -261,6 +272,12 @@ static void SelectedSliderMovementCallBack(MOUSE_REGION* r, UINT32 reason)
 	if (gpCurrentSlider != NULL) return;
 
 	if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsMainFingerDown()) return;
+
+	/* Only follow the pointer if it went down on this slider. With touch input
+	 * the pointer jumps to the position of a new tap, so a tap somewhere else
+	 * (e.g. on the Done button) looked like dragging the slider of the
+	 * previous tap out of its area, and that slider followed the finger. */
+	if (gpPressedSlider != r->GetUserPtr<SLIDER>()) return;
 
 	SLIDER* s;
 	if (reason & MSYS_CALLBACK_REASON_LOST_MOUSE)
@@ -304,6 +321,7 @@ static void SelectedSliderButtonCallBack(MOUSE_REGION* r, UINT32 iReason)
 			iReason & MSYS_CALLBACK_REASON_POINTER_REPEAT)
 	{
 		SLIDER* const s = r->GetUserPtr<SLIDER>();
+		gpPressedSlider = s;
 		const UINT16 pos = s->uiFlags & SLIDER_VERTICAL ? r->RelativeYPos : r->RelativeXPos;
 		CalculateNewSliderIncrement(s, pos);
 	}
