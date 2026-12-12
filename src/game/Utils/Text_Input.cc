@@ -125,18 +125,28 @@ static BOOLEAN gfTextInputMode = FALSE;
 
 void SetEditingStatus(bool bIsEditing)
 {
-	if (bIsEditing != gfEditingText)
+	if (bIsEditing)
 	{
-		gfEditingText = bIsEditing;
-		if (bIsEditing)
-		{
-			SDL_StartTextInput(GAME_WINDOW);
-		}
-		else
+		// On touch devices the user can dismiss the on-screen keyboard, which
+		// ends text input without us knowing. Request it again in that case,
+		// otherwise it would never reappear while we are still editing.
+		bool const keyboardDismissed = gfEditingText &&
+			(!SDL_TextInputActive(GAME_WINDOW) ||
+			(SDL_HasScreenKeyboardSupport() && !SDL_ScreenKeyboardShown(GAME_WINDOW)));
+		if (keyboardDismissed)
 		{
 			SDL_StopTextInput(GAME_WINDOW);
 		}
+		if (!gfEditingText || keyboardDismissed)
+		{
+			SDL_StartTextInput(GAME_WINDOW);
+		}
 	}
+	else if (gfEditingText)
+	{
+		SDL_StopTextInput(GAME_WINDOW);
+	}
+	gfEditingText = bIsEditing;
 }
 
 //values that contain the hiliting positions and the cursor position.
