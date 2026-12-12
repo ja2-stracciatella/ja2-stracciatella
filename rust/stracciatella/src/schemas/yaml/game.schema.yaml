@@ -195,7 +195,14 @@ properties:
         title: Stay on rooftop
         description: |
           Enemy guards on rooftop are disallowed to climb down
-          
+
+          Vanilla setting: `false`
+      avoid_light_tiles_at_night:
+        type: boolean
+        title: Avoid light at night
+        description: |
+          At night, AI soldiers path around lit tiles the player can see.
+
           Vanilla setting: `false`
     required:
       - better_aiming_choice
@@ -236,6 +243,13 @@ properties:
       Enables extra GUI features. Currently includes:
 
       - Progress bars for the mercs stats in tactical mode.
+
+      Vanilla setting: `false`
+  informative_tooltips:
+    type: boolean
+    title: Informative tooltips
+    description: |
+      Displays modifiers in hover boxes, revealing hidden mechanics.
 
       Vanilla setting: `false`
   skip_sleep_explanation:
@@ -346,6 +360,14 @@ properties:
       Scales the loading time of websites on the laptop. Lower value means faster loading. Setting this to 0.0 removes the loading entirely.
 
       Vanilla setting: `1.0`
+  diagonally_interactable_doors:
+    type: boolean
+    title: Diagonally interactable doors
+    description: |
+      Open or close doors diagonally (unless AI-controlled), which reduces exposure when clearing rooms.
+      The merc must already stand on a tile adjacent to the door. Also affects switches.
+
+      Vanilla setting: `false`
   imp:
     type: object
     title: IMP specific settings
