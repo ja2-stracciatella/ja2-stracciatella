@@ -2600,6 +2600,10 @@ BOOLEAN HandleCheckForExitArrowsInput( BOOLEAN fAdjustConfirm )
 			{
 				const GridNo sMapPos = guiCurrentCursorGridNo;
 				if (sMapPos == NOWHERE) return FALSE;
+				// The cursor may have moved off the exit grid since the cursor type was
+				// determined, e.g. when confirming with a slightly different touch
+				// position. Without an exit grid there is no sector to go to.
+				if (!ExitGridAtGridNo(sMapPos)) return FALSE;
 
 				// Goto next sector
 				//SimulateMouseMovement( gusMouseXPos - 5, gusMouseYPos );
