@@ -185,7 +185,21 @@ void DrawItemUIBarEx(OBJECTTYPE const& o, const UINT8 ubStatus, const INT16 x, c
 	const ItemModel * item = GCM->getItem(o.usItem);
 	if (ubStatus >= DRAW_ITEM_STATUS_ATTACHMENT1)
 	{
-		value = o.bAttachStatus[ubStatus - DRAW_ITEM_STATUS_ATTACHMENT1];
+		UINT8 const attach_pos = ubStatus - DRAW_ITEM_STATUS_ATTACHMENT1;
+		const ItemModel * const attachment = GCM->getItem(o.usAttachItem[attach_pos]);
+		if (attachment->isAmmo())
+		{
+			// Attached ammo (e.g. a magazine on a vest with extra_attachments)
+			// stores the number of rounds left as its status, like ubShotsLeft
+			UINT8 const shots = static_cast<UINT8>(o.bAttachStatus[attach_pos]);
+			UINT16 const capacity = attachment->asAmmo()->capacity;
+			value = 100 * shots / (capacity ? capacity : 1);
+			if (value > 100) value = 100;
+		}
+		else
+		{
+			value = o.bAttachStatus[attach_pos];
+		}
 	}
 	else if (item->isKey())
 	{
