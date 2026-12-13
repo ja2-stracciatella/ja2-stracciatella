@@ -93,6 +93,11 @@ jobs:
         install-linux-dependencies: true
         add-to-environment: true
         version: 3-latest
+        # SDL is built from source and cached. The default cache key only
+        # contains the OS and architecture, so builds from other Ubuntu
+        # versions (e.g. the coverity scan on 24.04) would be reused here and
+        # fail to link against the older glibc.
+        discriminator: ${{ runner.os }}-${{ runner.arch }}-${{ matrix.cfg.os }}
 
     - name: Set up JDK 18
       uses: actions/setup-java@v5

@@ -40,6 +40,8 @@ jobs:
           install-linux-dependencies: true
           add-to-environment: true
           version: 3-latest
+          # Don't share the cached SDL build with jobs on other Ubuntu versions
+          discriminator: ${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04
 
       - name: Prepare CMake build
         run: |
