@@ -15,7 +15,9 @@ env:
 
 jobs:
   coverity_scan:
-    runs-on: ubuntu-24.04
+    # Same image as the Linux job of GitHub CI, so both can use the same
+    # cached SDL build (see the discriminator below)
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v5
 
@@ -24,7 +26,8 @@ jobs:
         run: ${{ github.workspace }}/.ci/ci-setup.sh 2>&1
         env:
           CI_TARGET: linux
-          TARGET_GCC_MAJOR_VERSION: 13
+          # the newest gcc available on ubuntu-22.04
+          TARGET_GCC_MAJOR_VERSION: 12
 
       - name: Download and install Coverity Build Tool
         run: |
@@ -40,8 +43,10 @@ jobs:
           install-linux-dependencies: true
           add-to-environment: true
           version: 3-latest
-          # Don't share the cached SDL build with jobs on other Ubuntu versions
-          discriminator: ${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04
+          # Same key as the Linux job of GitHub CI, keep the image in sync with
+          # runs-on. A build from another Ubuntu version can't be linked
+          # against an older glibc.
+          discriminator: ${{ runner.os }}-${{ runner.arch }}-ubuntu-22.04
 
       - name: Prepare CMake build
         run: |

@@ -94,9 +94,9 @@ jobs:
         add-to-environment: true
         version: 3-latest
         # SDL is built from source and cached. The default cache key only
-        # contains the OS and architecture, so builds from other Ubuntu
-        # versions (e.g. the coverity scan on 24.04) would be reused here and
-        # fail to link against the older glibc.
+        # contains the OS and architecture, so a build from another Ubuntu
+        # version would be reused here and fail to link against an older
+        # glibc. The coverity scan runs on the same image and shares the cache.
         discriminator: ${{ runner.os }}-${{ runner.arch }}-${{ matrix.cfg.os }}
 
     - name: Set up JDK 18
