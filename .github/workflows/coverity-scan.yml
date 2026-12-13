@@ -14,10 +14,25 @@ env:
   COV_RESULTS_FILE: analysis-results.tgz
 
 jobs:
+  # Use the same image as the Linux job of GitHub CI. Both share the cached SDL
+  # build, which can't be linked on an image with an older glibc.
+  linux_runner:
+    runs-on: ubuntu-latest
+    outputs:
+      os: ${{ steps.read.outputs.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the runner image of the Linux job
+        id: read
+        shell: bash
+        run: |
+          os="$(yq -e '.jobs.ci-build.strategy.matrix.cfg[] | select(.target == "linux") | .os' .github/workflows/github-ci.yml)"
+          echo "os=$os" | tee -a "$GITHUB_OUTPUT"
+
   coverity_scan:
-    # Same image as the Linux job of GitHub CI, so both can use the same
-    # cached SDL build (see the discriminator below)
-    runs-on: ubuntu-22.04
+    needs: linux_runner
+    runs-on: ${{ needs.linux_runner.outputs.os }}
     steps:
       - uses: actions/checkout@v5
 
@@ -26,8 +41,7 @@ jobs:
         run: ${{ github.workspace }}/.ci/ci-setup.sh 2>&1
         env:
           CI_TARGET: linux
-          # the newest gcc available on ubuntu-22.04
-          TARGET_GCC_MAJOR_VERSION: 12
+          TARGET_GCC_MAJOR_VERSION: 13
 
       - name: Download and install Coverity Build Tool
         run: |
@@ -43,10 +57,6 @@ jobs:
           install-linux-dependencies: true
           add-to-environment: true
           version: 3-latest
-          # Same key as the Linux job of GitHub CI, keep the image in sync with
-          # runs-on. A build from another Ubuntu version can't be linked
-          # against an older glibc.
-          discriminator: ${{ runner.os }}-${{ runner.arch }}-ubuntu-22.04
 
       - name: Prepare CMake build
         run: |
