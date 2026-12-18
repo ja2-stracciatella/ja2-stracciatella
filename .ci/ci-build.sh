@@ -52,6 +52,10 @@ elif [[ "$CI_TARGET" == "linux-mingw64" ]]; then
 
 elif [[ "$CI_TARGET" == "mac" ]]; then
   export CONFIGURE_CMD="${CONFIGURE_CMD} -DCMAKE_TOOLCHAIN_FILE=./cmake/toolchain-macos.cmake -DCPACK_GENERATOR=Bundle"
+  if [[ "$(uname -m)" == "x86_64" ]]; then
+    # fltk and gtest are not installed via Homebrew on Intel Macs (see ci-setup.sh)
+    export CONFIGURE_CMD="${CONFIGURE_CMD} -DLOCAL_FLTK_LIB=ON -DLOCAL_GTEST_LIB=ON"
+  fi
   export BUILD_TOOL_ARGS="-- -j 4"
 
 elif [[ "$CI_TARGET" == "android" ]]; then
