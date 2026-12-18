@@ -239,6 +239,8 @@ void ResetCurrentCursorTarget();
 void GetTBMouseButtonInput(UIEventKind* puiNewEvent);
 void GetTBMousePositionInput(UIEventKind* puiNewEvent);
 void HandleStanceChangeFromUIKeys( UINT8 ubAnimHeight );
+// Make the selected merc run, or all multi-selected mercs
+void HandleRunFromUIKeys();
 void HandleKeyInputOnEnemyTurn(void);
 
 

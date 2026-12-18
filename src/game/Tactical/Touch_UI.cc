@@ -296,18 +296,7 @@ void TacticalTouchUIRunCallback(GUI_BUTTON*, UINT32 reason) {
 		auto const& sel = GetSelectedMan();
 
 		if (guiCurrentCursorGridNo == NOWHERE || sel == NULL) return;
-		if (MercInWater(sel) || (sel->uiStatusFlags & SOLDIER_ROBOT)) return;
 
-		// Change selected merc to run
-		if (sel->usUIMovementMode != WALKING && sel->usUIMovementMode != RUNNING)
-		{
-			UIHandleSoldierStanceChange(sel, ANIM_STAND);
-		}
-		else
-		{
-			sel->usUIMovementMode = RUNNING;
-			gfPlotNewMovement     = TRUE;
-		}
-		sel->fUIMovementFast = 1;
+		HandleRunFromUIKeys();
 	}
 }
