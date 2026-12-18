@@ -13,8 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         cfg:
+        # the coverity scan reads its runner image from this entry
         - name: Linux
-          os: ubuntu-22.04
+          os: ubuntu-24.04
           target: linux
 
         - name: Linux mingw64

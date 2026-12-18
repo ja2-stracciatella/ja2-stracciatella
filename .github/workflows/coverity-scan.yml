@@ -14,8 +14,25 @@ env:
   COV_RESULTS_FILE: analysis-results.tgz
 
 jobs:
+  # Use the same image as the Linux job of GitHub CI. Both share the cached SDL
+  # build, which can't be linked on an image with an older glibc.
+  linux_runner:
+    runs-on: ubuntu-latest
+    outputs:
+      os: ${{ steps.read.outputs.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the runner image of the Linux job
+        id: read
+        shell: bash
+        run: |
+          os="$(yq -e '.jobs.ci-build.strategy.matrix.cfg[] | select(.target == "linux") | .os' .github/workflows/github-ci.yml)"
+          echo "os=$os" | tee -a "$GITHUB_OUTPUT"
+
   coverity_scan:
-    runs-on: ubuntu-24.04
+    needs: linux_runner
+    runs-on: ${{ needs.linux_runner.outputs.os }}
     steps:
       - uses: actions/checkout@v5
 
