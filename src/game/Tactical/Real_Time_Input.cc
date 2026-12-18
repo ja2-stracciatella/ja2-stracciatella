@@ -1343,9 +1343,14 @@ void GetRTMousePositionInput(UIEventKind* const puiNewEvent)
 void TacticalViewPortTouchCallbackRT(MOUSE_REGION* region, UINT32 reason) {
 	static GridNo gLastUpGridNo = NOWHERE;
 	static SOLDIERTYPE* gLastDownUIFullTarget = NULL;
+	static bool fIgnoreNextFingerUp = false;
 
 	if (reason & MSYS_CALLBACK_REASON_TFINGER_DOUBLETAP) {
-		if (gLastUpGridNo != NOWHERE && gLastUpGridNo == guiCurrentCursorGridNo) {
+		if (HandleTouchQuickExchange()) {
+			// Double tap on a civilian next to the selected merc: exchange places
+			fIgnoreNextFingerUp = true;
+			guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
+		} else if (gLastUpGridNo != NOWHERE && gLastUpGridNo == guiCurrentCursorGridNo) {
 			switch( gCurrentUIMode )
 			{
 				case CONFIRM_MOVE_MODE:
@@ -1402,6 +1407,14 @@ void TacticalViewPortTouchCallbackRT(MOUSE_REGION* region, UINT32 reason) {
 			TogglePanMode();
 		}
 	} else if (reason & MSYS_CALLBACK_REASON_TFINGER_UP) {
+		if (fIgnoreNextFingerUp) {
+			// The tap was already handled when it went down
+			fIgnoreNextFingerUp = false;
+			gUIFingersDown = 0;
+			gLastDownUIFullTarget = NULL;
+			return;
+		}
+
 		auto selected = GetSelectedMan();
 
 		if (gUIFingersDown == 1) {

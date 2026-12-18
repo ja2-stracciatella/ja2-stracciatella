@@ -1178,8 +1178,14 @@ void GetPolledKeyboardInput(UIEventKind* puiNewEvent)
 
 void TacticalViewPortTouchCallbackTB(MOUSE_REGION* region, UINT32 reason) {
 	static SOLDIERTYPE* gLastDownUIFullTarget = NULL;
+	static bool fIgnoreNextFingerUp = false;
 
-	if (reason & MSYS_CALLBACK_REASON_TFINGER_DWN) {
+	if ((reason & MSYS_CALLBACK_REASON_TFINGER_DOUBLETAP) && HandleTouchQuickExchange()) {
+		// Double tap on a civilian next to the selected merc: exchange places
+		fIgnoreNextFingerUp = true;
+		gUIFingersDown = 0;
+		guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
+	} else if (reason & MSYS_CALLBACK_REASON_TFINGER_DWN) {
 		gUIFingersDown += 1;
 		if (gUIFingersDown == 1) {
 			gLastDownUIFullTarget = gUIFullTarget;
@@ -1240,6 +1246,14 @@ void TacticalViewPortTouchCallbackTB(MOUSE_REGION* region, UINT32 reason) {
 			}
 		}
 	} else if (reason & MSYS_CALLBACK_REASON_TFINGER_UP) {
+		if (fIgnoreNextFingerUp) {
+			// The tap was already handled when it went down
+			fIgnoreNextFingerUp = false;
+			gUIFingersDown = 0;
+			gLastDownUIFullTarget = NULL;
+			return;
+		}
+
 		auto selected = GetSelectedMan();
 
 		if (guiCurrentCursorGridNo == NOWHERE || selected == NULL) return;
