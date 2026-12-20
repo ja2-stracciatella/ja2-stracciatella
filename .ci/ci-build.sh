@@ -102,6 +102,17 @@ if [[ "$CI_TARGET" == "linux" ]]; then
   $BUILD_CMD --target package-appimage
 elif [[ "$CI_TARGET" == "android" ]]; then
   cp ./outputs/apk/${ANDROID_BUILD_TYPE,,}/app-${ANDROID_BUILD_TYPE,,}.apk "./$PACKAGE_NAME"
+elif [[ "$CI_TARGET" == "mac" ]]; then
+  # hdiutil on the macOS runners sometimes fails with "Resource busy" while
+  # creating the disk image, so try the package a few times
+  for attempt in 1 2 3; do
+    $BUILD_CMD --target package && break
+    if [[ "$attempt" == 3 ]]; then
+      exit 1
+    fi
+    echo "## creating the package failed, trying again"
+    sleep 15
+  done
 else
   $BUILD_CMD --target package
 fi
