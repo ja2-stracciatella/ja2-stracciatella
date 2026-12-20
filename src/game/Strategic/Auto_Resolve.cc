@@ -113,7 +113,6 @@ struct AUTORESOLVE_STRUCT
 	UINT32 uiTimeSlice;
 	UINT32 uiTotalElapsedBattleTimeInMilliseconds;
 	UINT32 uiPrevTime, uiCurrTime;
-	UINT32 uiPreRandomIndex;
 
 	SGPBox rect;
 
@@ -436,7 +435,6 @@ void EnterAutoResolveMode(const SGPSector& ubSector)
 	gpAR->uiTotalElapsedBattleTimeInMilliseconds = 0;
 	gpAR->fSound = TRUE;
 	gpAR->fMoraleEventsHandled = FALSE;
-	gpAR->uiPreRandomIndex = guiPreRandomIndex;
 
 	//Determine who gets the defensive advantage
 	switch( gubEnemyEncounterCode )
