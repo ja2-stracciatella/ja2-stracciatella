@@ -16,12 +16,19 @@ linux-install-sccache () {
     curl -sSfL "https://github.com/mozilla/sccache/releases/download/${SCCACHE_VERSION}/${SCCACHE_LINUX_PACKAGE}.tar.gz" | sudo tar zx --strip-component=1 -C /usr/bin/
 }
 
+macOS-install-sccache () {
+    local SCCACHE_VERSION="v0.5.4"
+    local SCCACHE_MACOS_PACKAGE="sccache-${SCCACHE_VERSION}-x86_64-apple-darwin"
+
+    curl -sSfL "https://github.com/mozilla/sccache/releases/download/${SCCACHE_VERSION}/${SCCACHE_MACOS_PACKAGE}.tar.gz" | sudo tar zx --strip-components=1 -C /usr/local/bin/ "${SCCACHE_MACOS_PACKAGE}/sccache"
+}
+
 linux-install-via-apt-get () {
     sudo apt-get -yq update
     sudo apt-get -yq install $@
 }
 
-linux-install-google-cloud-sdk () {
+unix-install-google-cloud-sdk () {
     export CLOUDSDK_CORE_DISABLE_PROMPTS=1
 
     curl https://sdk.cloud.google.com | bash

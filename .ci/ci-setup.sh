@@ -41,6 +41,23 @@ elif [[ "$CI_TARGET" == "linux-mingw64" ]]; then
 
     # Rust via Rustup
     unix-install-rustup x86_64-pc-windows-gnu
+elif [[ "$CI_TARGET" == "mac" && "$(uname -m)" == "x86_64" ]]; then
+    # Homebrew has no bottles for Intel Macs anymore. It would build sccache,
+    # fltk, googletest and their dependencies (llvm, z3, python, cmake, ...)
+    # from source, which takes longer than the 6 hour job limit. So don't use
+    # Homebrew here: fltk and gtest are built by CMake instead (LOCAL_FLTK_LIB
+    # and LOCAL_GTEST_LIB, see ci-build.sh).
+
+    # sccache for compilation caching
+    macOS-install-sccache
+
+    # Google Cloud SDK for Artifact Upload
+    if ! command -v gcloud >/dev/null; then
+        unix-install-google-cloud-sdk
+    fi
+
+    # Rust via Rustup
+    unix-install-rustup
 elif [[ "$CI_TARGET" == "mac" ]]; then
     # sccache for compilation caching
     macOS-install-via-brew sccache
