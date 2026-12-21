@@ -274,7 +274,7 @@ static void DestroyHistoryButtons(void)
 }
 
 
-static void BtnHistoryDisplayPrevPageCallBack(GUI_BUTTON* btn, UINT32 reason)
+static void BtnHistoryDisplayPrevPageCallBack(GUI_BUTTON *, UINT32 reason)
 {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_DWN)
 	{
@@ -288,7 +288,7 @@ static void BtnHistoryDisplayPrevPageCallBack(GUI_BUTTON* btn, UINT32 reason)
 }
 
 
-static void BtnHistoryDisplayNextPageCallBack(GUI_BUTTON* btn, UINT32 reason)
+static void BtnHistoryDisplayNextPageCallBack(GUI_BUTTON *, UINT32 reason)
 {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_DWN)
 	{
@@ -317,6 +317,29 @@ static void ProcessAndEnterAHistoryRecord(const UINT8 ubCode, const UINT32 uiDat
 	*anchor = h;
 }
 
+
+static void ReadHistoryRecords(SGPFile & file, int entryCount)
+{
+	while (entryCount-- > 0)
+	{
+		BYTE data[SIZE_OF_HISTORY_FILE_RECORD];
+		file.read(data);
+
+		DataReader d{data};
+		UINT8 ubCode = d.readU8();
+		UINT8 ubSecondCode = d.readU8();
+		UINT32 uiDate = d.readU32();
+		SGPSector sSector;
+		sSector.x = d.read<INT16>();
+		sSector.y = d.read<INT16>();
+		sSector.z = d.read<INT8>();
+		d.skip(1);
+
+		ProcessAndEnterAHistoryRecord(ubCode, uiDate, ubSecondCode, sSector);
+	}
+}
+
+
 // open and read in data to the History list
 static void OpenAndReadHistoryFile(void)
 {
@@ -324,36 +347,16 @@ static void OpenAndReadHistoryFile(void)
 
 	AutoSGPFile f(GCM->tempFiles()->openForReading(HISTORY_DATA_FILE));
 
-	UINT entry_count = f->size() / SIZE_OF_HISTORY_FILE_RECORD;
-	while (entry_count-- > 0)
-	{
-		UINT8  ubCode;
-		UINT8  ubSecondCode;
-		UINT32 uiDate;
-		SGPSector sSector;
-
-		f->read(&ubCode,       sizeof(UINT8));
-		f->read(&ubSecondCode, sizeof(UINT8));
-		f->read(&uiDate,       sizeof(UINT32));
-		f->read(&sSector.x,    sizeof(INT16));
-		f->read(&sSector.y,    sizeof(INT16));
-		f->read(&sSector.z,    sizeof(INT8));
-		f->seek(1, FILE_SEEK_FROM_CURRENT);
-
-		ProcessAndEnterAHistoryRecord(ubCode, uiDate, ubSecondCode, sSector);
-	}
+	ReadHistoryRecords(*f, f->size() / SIZE_OF_HISTORY_FILE_RECORD);
 }
 
 
 void ClearHistoryList(void)
 {
-	for (HistoryUnit* h = pHistoryListHead; h != NULL;)
+	while (pHistoryListHead)
 	{
-		HistoryUnit* const next = h->Next;
-		delete h;
-		h = next;
+		delete std::exchange(pHistoryListHead, pHistoryListHead->Next);
 	}
-	pHistoryListHead = NULL;
 }
 
 
@@ -663,24 +666,7 @@ try
 
 	if (entry_count > NUM_RECORDS_PER_PAGE) entry_count = NUM_RECORDS_PER_PAGE;
 
-	while (entry_count-- > 0)
-	{
-		UINT8  ubCode;
-		UINT8  ubSecondCode;
-		UINT32 uiDate;
-		SGPSector sSector;
-
-		f->read(&ubCode,       sizeof(UINT8));
-		f->read(&ubSecondCode, sizeof(UINT8));
-		f->read(&uiDate,       sizeof(UINT32));
-		f->read(&sSector.x,    sizeof(INT16));
-		f->read(&sSector.y,    sizeof(INT16));
-		f->read(&sSector.z,    sizeof(INT8));
-		f->seek(1, FILE_SEEK_FROM_CURRENT);
-
-		ProcessAndEnterAHistoryRecord(ubCode, uiDate, ubSecondCode, sSector);
-	}
-
+	ReadHistoryRecords(*f, entry_count);
 	return TRUE;
 }
 catch (...) { return FALSE; }
