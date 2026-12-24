@@ -6,9 +6,28 @@ const STRACCIATELLA_HOME_DIR_NAME: &str = ".ja2";
 #[cfg(windows)]
 const STRACCIATELLA_HOME_DIR_NAME: &str = "JA2";
 
+/// Environment variable with the data directory a game launcher wants everything to be written to
+const LAUNCHER_DATA_DIR_ENV: &str = "RECOMPLAUNCHER_DATA";
+
+/// Returns the data directory set by a game launcher, if there is one
+///
+/// It is used instead of the usual directories, so that the launcher can move, back up and remove
+/// everything that belongs to the game.
+pub fn find_launcher_data_dir() -> Option<PathBuf> {
+    std::env::var_os(LAUNCHER_DATA_DIR_ENV)
+        .filter(|dir| !dir.is_empty())
+        .map(|dir| resolve_existing_components(&PathBuf::from(dir), None, true))
+}
+
 #[cfg(not(windows))]
 /// Find ja2 stracciatella configuration directory inside the user's home directory or the android app dir
+///
+/// The data directory of a game launcher takes precedence.
 pub fn find_stracciatella_home() -> Result<PathBuf, String> {
+    if let Some(dir) = find_launcher_data_dir() {
+        return Ok(dir);
+    }
+
     #[cfg(not(target_os = "android"))]
     let base = dirs::home_dir();
     #[cfg(target_os = "android")]
@@ -32,8 +51,14 @@ pub fn find_stracciatella_home() -> Result<PathBuf, String> {
 #[cfg(windows)]
 /// Find ja2 stracciatella configuration directory
 /// First try the new one inside the appdata directory. If that does not exist and the old one does, return the old one. Otherwise return the new one.
+///
+/// The data directory of a game launcher takes precedence.
 pub fn find_stracciatella_home() -> Result<PathBuf, String> {
     use std::borrow::Cow;
+
+    if let Some(dir) = find_launcher_data_dir() {
+        return Ok(dir);
+    }
 
     let get_dir_info = |p: PathBuf| {
         let p = resolve_existing_components(&p.join(STRACCIATELLA_HOME_DIR_NAME), None, true);

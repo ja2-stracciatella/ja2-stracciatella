@@ -119,10 +119,14 @@ impl Log for RuntimeLevelFilter {
 pub struct Logger;
 
 impl Logger {
-    /// Gets the path to the current
+    /// Gets the path to the log file
+    ///
+    /// It is in the temp directory, or in `logs` in the data directory of a game launcher.
     pub fn get_log_file_path<P: AsRef<Path>>(log_file_name: P) -> PathBuf {
         #[cfg(not(target_os = "android"))]
-        let dir = std::env::temp_dir();
+        let dir = crate::config::find_launcher_data_dir()
+            .map(|dir| dir.join("logs"))
+            .unwrap_or_else(std::env::temp_dir);
         #[cfg(target_os = "android")]
         let dir = crate::android::get_android_cache_dir().expect("cache dir not found");
 
@@ -142,6 +146,10 @@ impl Logger {
         use std::fs::File;
 
         let log_file = Self::get_log_file_path(log_file_name);
+        if let Some(dir) = log_file.parent() {
+            // If this fails, creating the log file fails as well and is reported below
+            let _ = std::fs::create_dir_all(dir);
+        }
         let mut config = ConfigBuilder::default();
         config.set_target_level(LevelFilter::Error);
         config.set_thread_mode(ThreadLogMode::IDs);
