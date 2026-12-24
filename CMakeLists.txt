@@ -378,6 +378,7 @@ if(MSVC OR MINGW)
     file(GLOB WIN_DIST_FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets/distr-files-win/*.txt")
     install(FILES ${WIN_DIST_FILES} DESTINATION .)
     install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/logo.ico DESTINATION .)
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/recomplauncher.json DESTINATION .)
 endif()
 
 if (MSVC)
@@ -425,6 +426,7 @@ add_custom_target(package-appimage
     COMMAND rm -rf *.AppImage
     COMMAND mkdir -p AppDir
     COMMAND cp -i ../assets/icons/logo-256.png AppDir/ja2-stracciatella.png
+    COMMAND cp ../recomplauncher.json AppDir/recomplauncher.json
     COMMAND linuxdeploy --appdir AppDir --output appimage
     COMMAND mv *.AppImage ${PROJECT_NAME}_${CPACK_PACKAGE_VERSION}_${PACKAGE_ARCH}.AppImage
     WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
