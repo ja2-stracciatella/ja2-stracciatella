@@ -15,7 +15,8 @@
   ],
   "start": {
     "program": ["ja2.exe", "usr/bin/ja2"],
-    "args": ["--gamedir={input:game}"]
+    "args": ["--gamedir={input:game}"],
+    "opens": "game"
   },
   "config": [
     {
