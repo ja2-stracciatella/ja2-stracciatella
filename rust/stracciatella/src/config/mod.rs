@@ -13,5 +13,5 @@ pub use self::engine_options::{EngineOptions, EngineOptionsError};
 pub use self::ja2_json::{Ja2Json, Ja2JsonError};
 pub use self::resolution::Resolution;
 pub use self::scaling_quality::ScalingQuality;
-pub use self::stracciatella_home::find_stracciatella_home;
+pub use self::stracciatella_home::{find_launcher_data_dir, find_stracciatella_home};
 pub use self::vanilla_version::VanillaVersion;

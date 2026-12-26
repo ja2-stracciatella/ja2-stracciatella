@@ -1,0 +1,160 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "JA2 Stracciatella",
+  "repo": "ja2-stracciatella/ja2-stracciatella",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your installed Jagged Alliance 2 folder (GOG, Steam or CD)",
+      "help": "The folder with \"Data\" in it. If your copy isn't in English, also set Game Version in the game's settings before you play.",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "Data/Data.slf" }
+    }
+  ],
+  "start": {
+    "program": ["ja2.exe", "usr/bin/ja2"],
+    "args": ["--gamedir={input:game}"],
+    "opens": "game"
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "json",
+      "file": [{ "path": "{data}/ja2.json" }],
+      "game_path": "game_dir"
+    }
+  ],
+  "settings": [
+    {
+      "id": "resversion",
+      "label": "Game Version",
+      "group": "Game",
+      "help": "The language version of your Jagged Alliance 2. It has to match your copy.",
+      "choices": [
+        { "label": "Dutch", "set": { "resversion": "\"DUTCH\"" } },
+        { "label": "English", "set": { "resversion": "\"ENGLISH\"" } },
+        { "label": "French", "set": { "resversion": "\"FRENCH\"" } },
+        { "label": "German", "set": { "resversion": "\"GERMAN\"" } },
+        { "label": "Italian", "set": { "resversion": "\"ITALIAN\"" } },
+        { "label": "Polish", "set": { "resversion": "\"POLISH\"" } },
+        { "label": "Russian (BUKA Agonia Vlasty)", "set": { "resversion": "\"RUSSIAN\"" } },
+        { "label": "Russian (Gold)", "set": { "resversion": "\"RUSSIAN_GOLD\"" } },
+        { "label": "Simplified Chinese", "set": { "resversion": "\"SIMPLIFIED_CHINESE\"" } }
+      ],
+      "defaults": { "resversion": "\"ENGLISH\"" }
+    },
+    {
+      "id": "res",
+      "label": "Resolution",
+      "group": "Video",
+      "help": "What the game draws at. A higher one shows more of the map.",
+      "choices": [
+        { "label": "640x480", "set": { "res": "\"640x480\"" } },
+        { "label": "800x600", "set": { "res": "\"800x600\"" } },
+        { "label": "1024x768", "set": { "res": "\"1024x768\"" } },
+        { "label": "1280x720", "set": { "res": "\"1280x720\"" } },
+        { "label": "1600x900", "set": { "res": "\"1600x900\"" } },
+        { "label": "1920x1080", "set": { "res": "\"1920x1080\"" } }
+      ],
+      "defaults": { "res": "\"640x480\"" }
+    },
+    {
+      "id": "fullscreen",
+      "label": "Window Mode",
+      "group": "Video",
+      "choices": [
+        { "label": "Window", "set": { "fullscreen": "false" } },
+        { "label": "Fullscreen", "set": { "fullscreen": "true" } }
+      ],
+      "defaults": { "fullscreen": "false" }
+    },
+    {
+      "id": "scaling",
+      "label": "Scaling",
+      "group": "Video",
+      "help": "How the picture is enlarged to fit the window or screen.",
+      "choices": [
+        { "label": "Pixel perfect centered", "set": { "scaling": "\"PERFECT\"" } },
+        { "label": "Near perfect with oversampling", "set": { "scaling": "\"NEAR_PERFECT\"" } },
+        { "label": "Linear interpolation", "set": { "scaling": "\"LINEAR\"" } }
+      ],
+      "defaults": { "scaling": "\"PERFECT\"" }
+    },
+    {
+      "id": "nosound",
+      "label": "Sound and Music",
+      "group": "Audio",
+      "choices": [
+        { "label": "On", "set": { "nosound": "false" } },
+        { "label": "Off", "set": { "nosound": "true" } }
+      ],
+      "defaults": { "nosound": "false" }
+    },
+    {
+      "id": "mod-from-russia-with-love",
+      "label": "From Russia with Love",
+      "group": "Included Mods",
+      "help": "Adds a little something waiting for you in Omerta.",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--mod=from-russia-with-love"] }
+      ]
+    },
+    {
+      "id": "mod-generous-rebels",
+      "label": "Generous Rebels",
+      "group": "Included Mods",
+      "help": "Adds some goodies to the rebels' hideout in Omerta.",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--mod=generous-rebels"] }
+      ]
+    },
+    {
+      "id": "mod-imp-quiz-honest-answers",
+      "label": "IMP Quiz Honest Answers",
+      "group": "Included Mods",
+      "help": "Shows what each answer in the IMP quiz does to your character.",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--mod=imp-quiz-honest-answers"] }
+      ]
+    },
+    {
+      "id": "mod-o-fortuna",
+      "label": "O Fortuna",
+      "group": "Included Mods",
+      "help": "Plays 'O Fortuna' in the main menu.",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--mod=o-fortuna"] }
+      ]
+    },
+    {
+      "id": "mod-simplified-chinese-localization",
+      "label": "Simplified Chinese Localization",
+      "group": "Included Mods",
+      "help": "The fonts and text for Simplified Chinese. Needs Game Version set to Simplified Chinese.",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--mod=simplified-chinese-localization"] }
+      ]
+    }
+  ],
+  "folders": {
+    "logs": [{ "path": "{data}/logs" }],
+    "mods": [{ "path": "{data}/mods" }]
+  },
+  "actions": [{ "id": "mods", "label": "Open Mods Folder", "open": "mods" }],
+  "saves": ["{data}/SavedGames", "{data}/Ja2.set", "{data}/data/game.patch.json"],
+  "exit_codes": {
+    "1": "JA2 Stracciatella couldn't start with these settings. Check that your Jagged Alliance 2 folder is still there, or pick it again on the game's page."
+  }
+}
