@@ -2303,6 +2303,23 @@ SOLDIERTYPE* VerifyGiveItem(SOLDIERTYPE* const pSoldier)
 }
 
 
+// Remove the given items from the slot they came from. The slot can hold more
+// than what was given, because the player can give a single item of a stack.
+static void RemoveGivenItems(SOLDIERTYPE& s, INT8 const slot, UINT8 const count)
+{
+	if (slot == NO_SLOT) return;
+
+	// The items were put back on top of the stack when the player gave them, so
+	// take them from there to keep the right ones.
+	OBJECTTYPE& o = s.inv[slot];
+	for (UINT8 i = 0; i != count && o.ubNumberOfObjects != 0; ++i)
+	{
+		RemoveObjFrom(&o, o.ubNumberOfObjects - 1);
+	}
+	DirtyMercPanelInterface(&s, DIRTYLEVEL2);
+}
+
+
 void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 {
 	INT8 bInvPos;
@@ -2423,15 +2440,14 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 			// begin giving
 			DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 
+			// AutoPlaceObject() changes the number of objects
+			UINT8 const ubNumGiven = TempObject.ubNumberOfObjects;
+
 			// We are a merc, add!
 			if ( !AutoPlaceObject( pTSoldier, &TempObject, TRUE ) )
 			{
 				// Erase!
-				if ( bInvPos != NO_SLOT )
-				{
-					DeleteObj( &( pSoldier->inv[ bInvPos ] ) );
-					DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
-				}
+				RemoveGivenItems(*pSoldier, bInvPos, ubNumGiven);
 
 				AddItemToPool(pSoldier->sGridNo, &TempObject, VISIBLE, pSoldier->bLevel, 0 , -1);
 
@@ -2446,11 +2462,7 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 			else
 			{
 				// Erase!
-				if ( bInvPos != NO_SLOT )
-				{
-					DeleteObj( &( pSoldier->inv[ bInvPos ] ) );
-					DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
-				}
+				RemoveGivenItems(*pSoldier, bInvPos, ubNumGiven);
 
 				// OK, it's given, display message!
 				ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[ ITEM_HAS_BEEN_GIVEN_TO_STR ], GCM->getItem(usItemNum)->getShortName(), pTSoldier->name) );
