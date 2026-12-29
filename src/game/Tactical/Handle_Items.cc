@@ -2400,17 +2400,8 @@ void SoldierGiveItemFromAnimation( SOLDIERTYPE *pSoldier )
 					// MUST send in NO_SLOT, as the SKI wille expect it to exist in inv if not....
 					AddItemToPlayersOfferAreaAfterShopKeeperOpen( &TempObject, NO_SLOT );
 
-					/*
-					Changed because if the player gave 1 item from a pile, the rest of the items
-					in the piule would disappear
 					// OK, remove the item, as the SKI will give it back once done
-					DeleteObj( &( pSoldier->inv[ bInvPos ] ) );*/
-
-
-					if ( bInvPos != NO_SLOT )
-					{
-						RemoveObjFrom( &pSoldier->inv[ bInvPos ], TempObject.ubNumberOfObjects );
-					}
+					RemoveGivenItems(*pSoldier, bInvPos, TempObject.ubNumberOfObjects);
 
 					DirtyMercPanelInterface( pSoldier, DIRTYLEVEL2 );
 				}
