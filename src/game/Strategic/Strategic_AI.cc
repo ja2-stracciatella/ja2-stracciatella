@@ -1722,7 +1722,7 @@ static void SendReinforcementsForGarrison(INT32 iDstGarrisonID, UINT16 usDefence
 
 		//The chance she will send them is related with the strength difference between the
 		//player's force and the queen's.
-		if( ubNumExtraReinforcements && fLimitMaxTroopsAllowable && iReinforcementsApproved == iMaxReinforcementsAllowed )
+		if( ubNumExtraReinforcements && fLimitMaxTroopsAllowable && iReinforcementsApproved == iMaxReinforcementsAllowed && usDefencePoints )
 		{
 			iChance = (iReinforcementsApproved + ubNumExtraReinforcements) * 100 / usDefencePoints;
 			if( !Chance( iChance ) )
