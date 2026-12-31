@@ -4231,7 +4231,6 @@ struct ITEM_PICKUP_MENU_STRUCT
 	MOUSE_REGION BackRegion;
 	BOOLEAN *pfSelectedArray;
 	OBJECTTYPE CompAmmoObject;
-	BOOLEAN fAllSelected;
 };
 
 #define ITEMPICK_UP_X					55
@@ -4355,7 +4354,6 @@ void InitializeItemPickupMenu(SOLDIERTYPE* const pSoldier, INT16 const sGridNo, 
 	menu.fHandled     = FALSE;
 	menu.sGridNo      = sGridNo;
 	menu.bZLevel      = bZLevel;
-	menu.fAllSelected = FALSE;
 
 	//Load images for buttons
 	BUTTON_PICS* const pics  = LoadButtonImage(INTERFACEDIR "/itembox.sti", 5, 10);
@@ -4743,23 +4741,13 @@ static void ItemPickupScrollDown(GUI_BUTTON* btn, UINT32 reason)
 
 static void ItemPickupAll(GUI_BUTTON* btn, UINT32 reason)
 {
-	INT32 cnt;
-
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
 	{
-		gItemPickupMenu.fAllSelected = !gItemPickupMenu.fAllSelected;
-
-
-		// OK, pickup item....
-		//gItemPickupMenu.fHandled = TRUE;
-		// Tell our soldier to pickup this item!
-		//SoldierGetItemFromWorld( gItemPickupMenu.pSoldier, ITEM_PICKUP_ACTION_ALL, gItemPickupMenu.sGridNo, gItemPickupMenu.bZLevel, NULL );
-		for ( cnt = 0; cnt < gItemPickupMenu.ubTotalItems; cnt++ )
-		{
-			gItemPickupMenu.pfSelectedArray[ cnt ] = gItemPickupMenu.fAllSelected;
-		}
-
-		EnableButton(gItemPickupMenu.iOKButton, gItemPickupMenu.fAllSelected);
+		BOOLEAN* const first = gItemPickupMenu.pfSelectedArray;
+		BOOLEAN* const last = first + gItemPickupMenu.ubTotalItems;
+		bool const select_all = std::find(first, last, FALSE) != last;
+		std::fill(first, last, select_all);
+		EnableButton(gItemPickupMenu.iOKButton, select_all);
 	}
 }
 
