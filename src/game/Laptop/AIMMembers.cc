@@ -57,6 +57,7 @@
 #include <string_theory/format>
 #include <string_theory/string>
 
+#include <algorithm>
 #include <stdexcept>
 
 
@@ -903,19 +904,27 @@ static void DisplayMercsInventory(MERCPROFILESTRUCT const& p)
 }
 
 
+void ChangeAIMMember(bool next)
+{
+	if (AimMercArray.empty()) return;
+
+	DeleteAimPopUpBox();
+
+	auto const last = static_cast<UINT8>(std::min<size_t>(AimMercArray.size(), MAX_NUMBER_MERCS) - 1);
+	if (next)
+		gbCurrentIndex = gbCurrentIndex < last ? gbCurrentIndex + 1 : 0;
+	else
+		gbCurrentIndex = gbCurrentIndex > 0 ? gbCurrentIndex - 1 : last;
+
+	gbCurrentSoldier = AimMercArray[gbCurrentIndex];
+	gfRedrawScreen = TRUE;
+	gubVideoConferencingMode = AIM_VIDEO_NOT_DISPLAYED_MODE;
+}
+
+
 static void BtnPreviousButtonCallback(GUI_BUTTON *btn, UINT32 reason)
 {
-	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
-	{
-		DeleteAimPopUpBox();
-
-		gbCurrentIndex =
-			(gbCurrentIndex > 0 ? gbCurrentIndex - 1 : MAX_NUMBER_MERCS - 1);
-
-		gfRedrawScreen = TRUE;
-		gbCurrentSoldier = AimMercArray[gbCurrentIndex];
-		gubVideoConferencingMode = AIM_VIDEO_NOT_DISPLAYED_MODE;
-	}
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) ChangeAIMMember(false);
 }
 
 
@@ -938,17 +947,7 @@ static void BtnContactButtonCallback(GUI_BUTTON *btn, UINT32 reason)
 
 static void BtnNextButtonCallback(GUI_BUTTON *btn, UINT32 reason)
 {
-	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
-	{
-		DeleteAimPopUpBox();
-
-		gbCurrentIndex =
-			(gbCurrentIndex < MAX_NUMBER_MERCS - 1 ? gbCurrentIndex + 1 : 0);
-
-		gbCurrentSoldier = AimMercArray[gbCurrentIndex];
-		gfRedrawScreen = TRUE;
-		gubVideoConferencingMode = AIM_VIDEO_NOT_DISPLAYED_MODE;
-	}
+	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) ChangeAIMMember(true);
 }
 
 

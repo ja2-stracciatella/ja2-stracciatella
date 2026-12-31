@@ -2743,6 +2743,18 @@ void HandleKeyBoardShortCutsForLapTop(UINT16 usEvent, UINT32 usParam, UINT16 usK
 
 	switch (usParam)
 	{
+		case SDLK_LEFT:
+		case SDLK_RIGHT:
+			if (guiCurrentLaptopMode != LAPTOP_MODE_AIM_MEMBERS || usKeyState != 0) break;
+			if (fLoadPendingFlag || fMaximizingProgram || fMinizingProgram) break;
+			if (gfShowBookmarks || fNewMailFlag || fExitDueToMessageBox) break;
+			if (gubVideoConferencingMode != AIM_VIDEO_NOT_DISPLAYED_MODE) break;
+			if (gamepolicy(isHotkeyEnabled(UI_Laptop, HKMOD_None, usParam)))
+			{
+				ChangeAIMMember(usParam == SDLK_RIGHT);
+			}
+			break;
+
 		case SDLK_ESCAPE:
 			// esc hit, check to see if boomark list is shown, if so, get rid of it, otherwise, leave
 			HandleLapTopESCKey();

@@ -173,5 +173,14 @@ bool DefaultGamePolicy::isHotkeyEnabled(UIMode mode, HotkeyModifier modifier, ui
 		}
 	}
 
+	if (mode == UI_Laptop && modifier == HKMOD_None)
+	{
+		switch (key)
+		{
+			case SDLK_LEFT:
+			case SDLK_RIGHT: return extra_hotkeys;
+		}
+	}
+
 	return false;
 }

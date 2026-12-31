@@ -5,7 +5,8 @@
 enum UIMode
 {
 	UI_Tactical,
-	UI_Map
+	UI_Map,
+	UI_Laptop
 };
 
 enum HotkeyModifier

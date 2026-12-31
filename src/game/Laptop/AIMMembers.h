@@ -9,6 +9,7 @@ void EnterAIMMembers(void);
 void ExitAIMMembers(void);
 void HandleAIMMembers(void);
 void RenderAIMMembers(void);
+void ChangeAIMMember(bool next);
 
 
 void DrawNumeralsToScreen(INT32 iNumber, INT8 bWidth, UINT16 usLocX, UINT16 usLocY, SGPFont, UINT8 ubColor);
