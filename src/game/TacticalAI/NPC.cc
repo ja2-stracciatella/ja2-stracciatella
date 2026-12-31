@@ -38,6 +38,7 @@
 #include "Timer_Control.h"
 #include "WeaponModels.h"
 #include "Weapons.h"
+#include <algorithm>
 #include <memory>
 #include <string_theory/format>
 #include <string_theory/string>
@@ -509,12 +510,7 @@ UINT8 CalcDesireToTalk(UINT8 const ubNPC, UINT8 const ubMerc, Approach const bAp
 		iWillingness -= INITIATING_FACTOR;
 	}
 
-	if (iWillingness < 0)
-	{
-		iWillingness = 0;
-	}
-
-	return( (UINT8) iWillingness );
+	return static_cast<UINT8>(std::clamp<INT32>(iWillingness, 0, UINT8_MAX));
 }
 
 
