@@ -594,16 +594,17 @@ void DailyUpdateOfBobbyRaysUsedInventory()
 				//if he found some to buy
 				if( LaptopSaveInfo.BobbyRayUsedInventory[ i ].ubQtyOnOrder > 0 )
 				{
+					UINT16 const usedItemIndex = usItemIndex + BOBBY_R_USED_PURCHASE_OFFSET;
 					// if this is the first day the player is eligible to have access to this thing
 					if ( !fPrevElig )
 					{
 						// eliminate the ordering delay and stock the items instantly!
 						// This is just a way to reward the player right away for making progress without the reordering lag...
-						AddFreshBobbyRayInventory( usItemIndex );
+						AddFreshBobbyRayInventory(usedItemIndex);
 					}
 					else
 					{
-						OrderBobbyRItem((INT16) (usItemIndex + BOBBY_R_USED_PURCHASE_OFFSET));
+						OrderBobbyRItem(usedItemIndex);
 					}
 				}
 			}
