@@ -401,7 +401,6 @@ static BOOLEAN EditModeShutdown(void)
 
 	if( gfWorldLoaded )
 	{
-		ClearRenderFlags( RENDER_FLAG_SAVEOFF );
 		MarkWorldDirty();
 		RenderWorld( );
 	}
