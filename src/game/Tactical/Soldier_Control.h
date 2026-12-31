@@ -604,7 +604,7 @@ struct SOLDIERTYPE
 	INT16 sDamageX;
 	INT16 sDamageY;
 	INT8 bDisplayAPLossCount;
-	INT8 fDisplayAPLoss;
+	bool fDisplayAPLoss;
 	INT16 sAPLoss;
 	INT16 sAPLossX;
 	INT16 sAPLossY;

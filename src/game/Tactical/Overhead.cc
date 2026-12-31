@@ -557,7 +557,7 @@ void ExecuteOverhead(void)
 					{
 						pSoldier->bDisplayAPLossCount = 0;
 						pSoldier->sAPLoss             = 0;
-						pSoldier->fDisplayAPLoss      = FALSE;
+						pSoldier->fDisplayAPLoss      = false;
 					}
 				}
 
@@ -5248,7 +5248,7 @@ static void HandleSuppressionFire(const SOLDIERTYPE* const targeted_merc, SOLDIE
 			if (gamepolicy(show_suppression_ap_loss) && pSoldier->bInSector && pSoldier->bVisible != -1)
 			{
 				pSoldier->sAPLoss += ubPointsLost;
-				pSoldier->fDisplayAPLoss      = TRUE;
+				pSoldier->fDisplayAPLoss      = true;
 				pSoldier->bDisplayAPLossCount = 0;
 
 				if (pSoldier->ubBodyType == QUEENMONSTER)
