@@ -3372,7 +3372,7 @@ action_punch_pc:
 						if (s.bInSector &&
 							0 < s.bLife && s.bLife < s.bLifeMax &&
 							s.bAssignment != ASSIGNMENT_HOSPITAL &&
-							PythSpacesAway(s.sGridNo, pSoldier2->sGridNo) < HOSPITAL_PATIENT_DISTANCE)
+							PythSpacesAway(s.sGridNo, pSoldier2->sGridNo) <= HOSPITAL_PATIENT_DISTANCE)
 						{
 							SetSoldierAssignmentHospital(s);
 							TriggerNPCRecord(s.ubProfile, 2);
