@@ -1620,27 +1620,17 @@ void RenderWorld(void)
 		// Apply scrolling sets some world variables
 		ApplyScrolling(gsRenderCenterX, gsRenderCenterY, TRUE, FALSE);
 		ResetLayerOptimizing();
-
-		if (gRenderFlags & RENDER_FLAG_NOZ)
-		{
-			RenderStaticWorldRect(gsVIEWPORT_START_X, gsVIEWPORT_START_Y, gsVIEWPORT_END_X, gsVIEWPORT_END_Y, FALSE);
-		}
-		else
-		{
-			RenderStaticWorld();
-		}
-
-		if (!(gRenderFlags & RENDER_FLAG_SAVEOFF)) UpdateSaveBuffer();
+		RenderStaticWorld();
+		UpdateSaveBuffer();
 	}
 	else if (gRenderFlags & RENDER_FLAG_MARKED)
 	{
 		ResetLayerOptimizing();
 		RenderMarkedWorld();
-		if (!(gRenderFlags & RENDER_FLAG_SAVEOFF)) UpdateSaveBuffer();
+		UpdateSaveBuffer();
 	}
 
 	if (!g_scroll_inertia               ||
-			gRenderFlags & RENDER_FLAG_NOZ  ||
 			gRenderFlags & RENDER_FLAG_FULL ||
 			gRenderFlags & RENDER_FLAG_MARKED)
 	{
