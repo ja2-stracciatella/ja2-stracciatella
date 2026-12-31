@@ -290,26 +290,6 @@ void Soldier::switchHeadGear(int switchDirection)
 	OBJECTTYPE* helmet = &mSoldier->inv[HELMETPOS];
 	OBJECTTYPE  detachedGear{};
 
-	// find the gear we want to wear
-	OBJECTTYPE* optimalEyeGear = NULL;
-	for (ITEMDEFINE ic : fromGears)
-	{
-		INT8 slot = FindObj(mSoldier, ic);
-		if (slot != NO_SLOT)
-		{
-			// found one in inventory
-			optimalEyeGear = &(mSoldier->inv[slot]);
-			break;
-		}
-		slot = FindAttachment(helmet, ic);
-		if (slot != ITEM_NOT_FOUND)
-		{
-			// found one in helmet attachment
-			RemoveAttachment(helmet, slot, &detachedGear);
-			optimalEyeGear = &detachedGear;
-		}
-	}
-
 	// find the eye gear we are currently wearing
 	OBJECTTYPE* currentEyeGear = NULL;
 	for (ITEMDEFINE ic : toGears)
@@ -330,6 +310,29 @@ void Soldier::switchHeadGear(int switchDirection)
 		currentEyeGear = &mSoldier->inv[slot];
 	}
 
+	// find the gear we want to wear
+	OBJECTTYPE* optimalEyeGear = NULL;
+	for (ITEMDEFINE ic : fromGears)
+	{
+		INT8 slot = FindObj(mSoldier, ic);
+		if (slot != NO_SLOT)
+		{
+			// found one in inventory
+			optimalEyeGear = &(mSoldier->inv[slot]);
+			break;
+		}
+		slot = FindAttachment(helmet, ic);
+		if (slot == ITEM_NOT_FOUND) continue;
+
+		// Keep the original helmet intact if the outgoing pair cannot be attached.
+		auto updatedHelmet = *helmet;
+		if (!RemoveAttachment(&updatedHelmet, slot, &detachedGear)) continue;
+		if (currentEyeGear->usItem != NONE && !AttachObject(mSoldier, &updatedHelmet, currentEyeGear)) return;
+		*helmet = updatedHelmet;
+		optimalEyeGear = &detachedGear;
+		break;
+	}
+
 	if (optimalEyeGear != NULL)
 	{
 		// found a suitable eye gear - swap
@@ -339,31 +342,21 @@ void Soldier::switchHeadGear(int switchDirection)
 
 		SwapObjs(optimalEyeGear, currentEyeGear);
 		HandleSight(*mSoldier, SIGHT_LOOK);
-
-		if (detachedGear.usItem != NONE)
-		{
-			// the gear we want had been detached from helmet and put on;
-			// now after the object swap, we attach the gear we just put off
-			AttachObject(mSoldier, helmet, &detachedGear);
-		}
 	}
 	else if (currentEyeGear->usItem != NONE)
 	{
-		// no optimal gear, but wearing something wrong
-		INT8 freeSlot = getFreePocket();
-		BOOLEAN canAttachToHelmet = gamepolicy(extra_attachments) && helmet->usItem != NONE;
-		if (freeSlot != NO_SLOT)
+		// Prefer the helmet, but avoid attachment warnings when falling back to a pocket.
+		auto const item = currentEyeGear->usItem;
+		if (gamepolicy(extra_attachments) && helmet->usItem != NONE &&
+			ValidAttachment(item, helmet->usItem) && FindAttachment(helmet, item) == ITEM_NOT_FOUND &&
+			AttachObject(mSoldier, helmet, currentEyeGear))
 		{
-			// put in inventory
-			showGearRemoveMessage(mSoldier, currentEyeGear->usItem);
-			SwapObjs(currentEyeGear, &mSoldier->inv[freeSlot]);
+			showGearRemoveMessage(mSoldier, item);
 		}
-		else if (canAttachToHelmet)
+		else if (auto const freeSlot = getFreePocket(); freeSlot != NO_SLOT)
 		{
-			// attach to helmet
-			UINT8 currentItem = currentEyeGear->usItem;
-			BOOLEAN fSuccess = AttachObject(mSoldier, helmet, currentEyeGear);
-			if (fSuccess) showGearRemoveMessage(mSoldier, currentItem);
+			showGearRemoveMessage(mSoldier, item);
+			SwapObjs(currentEyeGear, &mSoldier->inv[freeSlot]);
 		}
 	}
 
