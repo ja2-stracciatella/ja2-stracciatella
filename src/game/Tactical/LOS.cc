@@ -46,7 +46,8 @@
 #define STEPS_FOR_BULLET_MOVE_SMALL_TRAILS			5
 #define STEPS_FOR_BULLET_MOVE_FIRE_TRAILS			5
 
-#define ALWAYS_CONSIDER_HIT					(STRUCTURE_WALLSTUFF | STRUCTURE_CAVEWALL | STRUCTURE_FENCE)
+#define HIT_ALWAYS					(STRUCTURE_WALLSTUFF | STRUCTURE_CAVEWALL | STRUCTURE_GENERIC | STRUCTURE_FENCE)
+#define HIT_BASED_ON_HEIGHT			(STRUCTURE_GENERIC | STRUCTURE_FENCE)
 
 
 static const FIXEDPT gqStandardWallHeight         = INT32_TO_FIXEDPT(WALL_HEIGHT_UNITS);
@@ -556,6 +557,28 @@ static BOOLEAN ResolveHitOnWall(STRUCTURE* pStructure, INT32 iGridNo, INT8 bLOSI
 	return( TRUE );
 }
 
+
+static inline bool ResolveHitOnLowStructureTop(STRUCTURE* structure, INT32 currCubeHeight)
+{
+	return currCubeHeight < (STANDING_CUBES - 1) && currCubeHeight == (StructureHeight(structure) - 1);
+}
+
+
+static inline bool ResolveHitOnStructure(STRUCTURE* structure, INT32 currCubeHeight, INT32 currDistance, INT32 endDistance, bool isAware)
+{
+	// NB cubes are 0 based, heights 1 based
+	if (currCubeHeight >= (STANDING_CUBES - 1))
+	{	// hitboxes at heights taller than 2 are hit unconditionally
+		return true;
+	}
+	else if (currDistance <= CLOSE_TO_FIRER || (currDistance >= (endDistance - CLOSE_TO_FIRER) && isAware))
+	{
+		// this structure is 1 or 2 boxes high and within 2 tile proximity to either the shooter or the target
+		// if collision is with its highest box return no hit
+		return currCubeHeight != (StructureHeight(structure) - 1);
+	}
+	return true;
+}
 
 
 // The line of sight code is now used to simulate smelling through the air (for monsters);
@@ -1163,34 +1186,7 @@ static INT32 LineOfSightTest(GridNo start_pos, FLOAT dStartZ, GridNo end_pos, FL
 											}
 											else
 											{
-												if (iCurrCubesAboveLevelZ < (STANDING_CUBES - 1) )
-												{
-													if ( (iLoop <= CLOSE_TO_FIRER) && (iCurrCubesAboveLevelZ <= iStartCubesAboveLevelZ) )
-													{
-														// if we are in the same vertical cube as the start,
-														// and this is the height of the structure, then allow sight to go through
-														// NB cubes are 0 based, heights 1 based
-														iStructureHeight = StructureHeight( pStructure );
-														fResolveHit = ( iCurrCubesAboveLevelZ != (iStructureHeight - 1) );
-													}
-													else if ( (iLoop >= (iDistance - CLOSE_TO_FIRER) ) && (iCurrCubesAboveLevelZ <= iEndCubesZ) && bAware )
-													{
-														// if we are in the same vertical cube as our destination,
-														// and this is the height of the structure, and we are aware
-														// then allow sight to go through
-														// NB cubes are 0 based, heights 1 based
-														iStructureHeight = StructureHeight( pStructure );
-														fResolveHit = ( iCurrCubesAboveLevelZ != (iStructureHeight - 1) );
-													}
-													else
-													{
-														fResolveHit = TRUE;
-													}
-												}
-												else
-												{
-													fResolveHit = TRUE;
-												}
+												fResolveHit = ResolveHitOnStructure(pStructure, iCurrCubesAboveLevelZ, iLoop, iDistance, bAware);
 											}
 											if (fResolveHit)
 											{
@@ -2518,39 +2514,10 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 
 		while( pStructure )
 		{
-			if (pStructure->fFlags & ALWAYS_CONSIDER_HIT)
+			if (pStructure->fFlags & HIT_ALWAYS)
 			{
-				// ALWAYS add walls
 				gpLocalStructure[iNumLocalStructures] = pStructure;
-				// fence is special
-				//(iCurrCubesAboveLevelZ <= iStartCubesAboveLevelZ)
-				if ( pStructure->fFlags & STRUCTURE_ANYFENCE )
-				{
-					if (pStructure->pDBStructureRef->pDBStructure->ubDensity < 100)
-					{
-						guiLocalStructureCTH[iNumLocalStructures] = uiChanceOfHit;
-					}
-					else if ((pBullet->iLoop <= CLOSE_TO_FIRER) && (iCurrCubesAboveLevelZ <= pBullet->bStartCubesAboveLevelZ) &&
-						(pBullet->bEndCubesAboveLevelZ >= iCurrCubesAboveLevelZ) &&
-						iCurrCubesAboveLevelZ == (StructureHeight(pStructure) - 1))
-					{
-						guiLocalStructureCTH[iNumLocalStructures] = uiChanceOfHit;
-					}
-					else if ((pBullet->iDistanceLimit - pBullet->iLoop <= CLOSE_TO_FIRER) &&
-						(iCurrCubesAboveLevelZ <= pBullet->bEndCubesAboveLevelZ) &&
-						iCurrCubesAboveLevelZ == (StructureHeight( pStructure ) - 1))
-					{
-						guiLocalStructureCTH[iNumLocalStructures] = uiChanceOfHit;
-					}
-					else
-					{
-						guiLocalStructureCTH[iNumLocalStructures] = 100;
-					}
-				}
-				else
-				{
-					guiLocalStructureCTH[iNumLocalStructures] = 100;
-				}
+				guiLocalStructureCTH[iNumLocalStructures] = 100;
 				gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
 				iNumLocalStructures++;
 			}
@@ -2628,17 +2595,12 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 					}
 				}
 			}
-			else
-			{
-				if ( pBullet->iLoop > CLOSE_TO_FIRER && !fIntended )
-				{
-					// could hit it
-
-					gpLocalStructure[iNumLocalStructures] = pStructure;
-					guiLocalStructureCTH[iNumLocalStructures] = uiChanceOfHit;
-					gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
-					iNumLocalStructures++;
-				}
+			else if ( pBullet->iLoop > CLOSE_TO_FIRER && !fIntended )
+			{	// trees and others
+				gpLocalStructure[iNumLocalStructures] = pStructure;
+				guiLocalStructureCTH[iNumLocalStructures] = uiChanceOfHit;
+				gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
+				iNumLocalStructures++;
 			}
 			pStructure = pStructure->pNext;
 		}
@@ -2763,11 +2725,9 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 							{
 								if (pStructure->fFlags & STRUCTURE_PERSON)
 								{
-									// hit someone?
 									if (fIntended)
-									{	// gotcha! ... return chance to get through
-										iChanceToGetThrough = iChanceToGetThrough * (pBullet->iImpact - pBullet->iImpactReduction) / pBullet->iImpact;
-										return( (UINT8) iChanceToGetThrough );
+									{
+										return (UINT8)(iChanceToGetThrough * (pBullet->iImpact - pBullet->iImpactReduction) / pBullet->iImpact);
 									}
 									else
 									{
@@ -2787,8 +2747,7 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 										}
 									}
 								}
-								else if (pBullet->iLoop > CLOSE_TO_FIRER ||
-									(pStructure->fFlags & ALWAYS_CONSIDER_HIT))
+								else
 								{
 									if (pStructure->fFlags & STRUCTURE_WALLSTUFF)
 									{
@@ -2797,7 +2756,15 @@ static UINT8 CalcChanceToGetThrough(BULLET* pBullet)
 									}
 									else
 									{
-										fResolveHit = TRUE;
+										fResolveHit = true;
+										if (pStructure->fFlags & HIT_BASED_ON_HEIGHT)
+										{
+											if (gubLocalStructureNumTimesHit[iStructureLoop] == 0 || guiLocalStructureCTH[iStructureLoop] != 100)
+											{	// This is 1st box to get hit in this structure or, if it's not, affirm the previous didn't
+												// this ensures that, if traveling up, the bullet will stop at the bottom box
+												guiLocalStructureCTH[iStructureLoop] = ResolveHitOnLowStructureTop(pStructure, iCurrCubesAboveLevelZ) ? uiChanceOfHit : 100;
+											}
+										}
 									}
 									if (fResolveHit)
 									{
@@ -3471,7 +3438,6 @@ void MoveBullet(BULLET* const pBullet)
 	FIXEDPT qLastZ;
 
 	BOOLEAN fIntended;
-	BOOLEAN fStopped;
 	INT8 bOldLOSIndexX;
 	INT8 bOldLOSIndexY;
 
@@ -3562,10 +3528,7 @@ void MoveBullet(BULLET* const pBullet)
 		{
 			fIntended = TRUE;
 			// if in the same tile as our destination, we WANT to hit the structure!
-			if ( fIntended )
-			{
-				uiChanceOfHit = 100;
-			}
+			uiChanceOfHit = 100;
 		}
 		else
 		{
@@ -3574,68 +3537,15 @@ void MoveBullet(BULLET* const pBullet)
 
 		while( pStructure )
 		{
-			if (pStructure->fFlags & ALWAYS_CONSIDER_HIT)
+			if (pStructure->fFlags & HIT_ALWAYS)
 			{
-				// ALWAYS add walls
-				// fence is special
-				if ( pStructure->fFlags & STRUCTURE_ANYFENCE )
-				{
-					// If the density of the fence is less than 100%, or this is the top of the fence, then roll the dice
-					// NB cubes are 0 based, heights 1 based
-					if ( pStructure->pDBStructureRef->pDBStructure->ubDensity < 100 )
-					{
-						// requires roll
-						if ( PreRandom( 100 ) < uiChanceOfHit )
-						{
-							gpLocalStructure[iNumLocalStructures] = pStructure;
-							gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
-							iNumLocalStructures++;
-						}
-					}
-					else if ( (pBullet->iLoop <= CLOSE_TO_FIRER) && (iCurrCubesAboveLevelZ <= pBullet->bStartCubesAboveLevelZ) && (pBullet->bEndCubesAboveLevelZ >= iCurrCubesAboveLevelZ) && iCurrCubesAboveLevelZ == (StructureHeight( pStructure ) - 1) )
-					{
-						// near firer and at top of structure and at same level as bullet's start
-						// requires roll
-						if ( PreRandom( 100 ) < uiChanceOfHit )
-						{
-							gpLocalStructure[iNumLocalStructures] = pStructure;
-							gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
-							iNumLocalStructures++;
-						}
-					}
-					else if ( (pBullet->iDistanceLimit - pBullet->iLoop <= CLOSE_TO_FIRER) && (iCurrCubesAboveLevelZ <= pBullet->bEndCubesAboveLevelZ) && iCurrCubesAboveLevelZ == (StructureHeight( pStructure ) - 1) )
-					{
-						// near target and at top of structure and at same level as bullet's end
-						// requires roll
-						if ( PreRandom( 100 ) < uiChanceOfHit )
-						{
-							gpLocalStructure[iNumLocalStructures] = pStructure;
-							gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
-							iNumLocalStructures++;
-						}
-					}
-					else
-					{
-						// always add
-						gpLocalStructure[iNumLocalStructures] = pStructure;
-						gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
-						iNumLocalStructures++;
-					}
-
-					/*
-					if ( !( (pStructure->pDBStructureRef->pDBStructure->ubDensity < 100 || iCurrCubesAboveLevelZ == (StructureHeight( pStructure ) - 1) )	) && (PreRandom( 100 ) >= uiChanceOfHit) )
-					{
-						gpLocalStructure[iNumLocalStructures] = pStructure;
-						gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
-						iNumLocalStructures++;
-					}*/
+				gpLocalStructure[iNumLocalStructures] = pStructure;
+				if (pStructure->fFlags & HIT_BASED_ON_HEIGHT)
+				{	// chance is only for the top hitboxes of low structures
+					guiLocalStructureCTH[iNumLocalStructures] = PreRandom(100) < uiChanceOfHit ? 100 : 0;
 				}
-				else
-				{
-					gpLocalStructure[iNumLocalStructures] = pStructure;
-					gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
-					iNumLocalStructures++;
-				}
+				gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
+				iNumLocalStructures++;
 			}
 			else if (pStructure->fFlags & STRUCTURE_ROOF)
 			{
@@ -3754,18 +3664,13 @@ void MoveBullet(BULLET* const pBullet)
 					}
 				}
 			}
-			else
-			{
-				if (pBullet->iLoop > CLOSE_TO_FIRER || ( fIntended ) )
+			else if (pBullet->iLoop > CLOSE_TO_FIRER || fIntended )
+			{	// trees and others
+				if (PreRandom(100) < uiChanceOfHit)
 				{
-					// calculate chance of hitting structure
-					if (PreRandom( 100 ) < uiChanceOfHit)
-					{
-						// could hit it
-						gpLocalStructure[iNumLocalStructures] = pStructure;
-						gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
-						iNumLocalStructures++;
-					}
+					gpLocalStructure[iNumLocalStructures] = pStructure;
+					gubLocalStructureNumTimesHit[iNumLocalStructures] = 0;
+					iNumLocalStructures++;
 				}
 			}
 			pStructure = pStructure->pNext;
@@ -3998,9 +3903,7 @@ void MoveBullet(BULLET* const pBullet)
 							{
 								if (pStructure->fFlags & STRUCTURE_PERSON)
 								{
-									// hit someone!
-									fStopped = BulletHitMerc( pBullet, pStructure, fIntended );
-									if (fStopped)
+									if (BulletHitMerc(pBullet, pStructure, fIntended))
 									{
 										// remove bullet function now called from within BulletHitMerc, so just quit
 										return;
@@ -4092,21 +3995,31 @@ void MoveBullet(BULLET* const pBullet)
 
 									}
 								}
-								else if ( pBullet->iLoop > CLOSE_TO_FIRER || (pStructure->fFlags & ALWAYS_CONSIDER_HIT) || (pBullet->iLoop > CLOSE_TO_FIRER) || (fIntended) )
+								else
 								{
 									if (pStructure->fFlags & STRUCTURE_WALLSTUFF)
 									{
 										// possibly shooting at corner in which case we should let it pass
 										fResolveHit = ResolveHitOnWall( pStructure, iGridNo, pBullet->bLOSIndexX, pBullet->bLOSIndexY, pBullet->ddHorizAngle );
 									}
+									else if (pStructure->fFlags & HIT_BASED_ON_HEIGHT)
+									{
+										if (ResolveHitOnLowStructureTop(pStructure, iCurrCubesAboveLevelZ) && guiLocalStructureCTH[iStructureLoop] == 0)
+										{
+											fResolveHit = false;
+										}
+										else
+										{
+											fResolveHit = true;
+										}
+									}
 									else
 									{
-										fResolveHit = TRUE;
+										fResolveHit = true;
 									}
 
 									if (fResolveHit)
 									{
-
 										iRemainingImpact = HandleBulletStructureInteraction( pBullet, pStructure, &fHitStructure );
 										if (fHitStructure)
 										{
