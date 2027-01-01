@@ -970,12 +970,11 @@ void EndInsuranceInvestigation( UINT8	ubPayoutID )
 void InsuranceContractPayLifeInsuranceForDeadMerc( UINT8 ubPayoutID )
 {
 	LIFE_INSURANCE_PAYOUT* const lip = &LaptopSaveInfo.pLifeInsurancePayouts[ubPayoutID];
-	//if the mercs id number is the same what is in the soldier array
+	// Another merc may have taken the deceased merc's slot before the payout.
 	SOLDIERTYPE& s = GetMan(lip->ubSoldierID);
-	if (lip->ubSoldierID == s.ubID)
+	if (s.bActive && s.ubProfile == lip->ubMercID)
 	{
-		// and if the soldier is still active ( player hasn't removed carcass yet ), reset insurance flag
-		if (s.bActive) s.usLifeInsurance = 0;
+		s.usLifeInsurance = 0;
 	}
 
 	//add transaction to players account
