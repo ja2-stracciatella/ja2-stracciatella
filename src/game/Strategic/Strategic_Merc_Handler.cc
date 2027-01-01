@@ -306,6 +306,7 @@ void MercDailyUpdate()
 			{
 				// check if he's killed
 				HandleUnhiredMercDeaths(cnt);
+				if (p.bMercStatus == MERC_IS_DEAD) continue;
 			}
 		}
 
