@@ -129,6 +129,17 @@ impl Logger {
         dir.join(log_file_name)
     }
 
+    /// Gets the path the log of the previous run is kept at, e.g. `ja2.previous.log` for `ja2.log`
+    pub fn get_previous_log_file_path(log_file: &Path) -> PathBuf {
+        let mut file_name = log_file.file_stem().unwrap_or_default().to_owned();
+        file_name.push(".previous");
+        if let Some(extension) = log_file.extension() {
+            file_name.push(".");
+            file_name.push(extension);
+        }
+        log_file.with_file_name(file_name)
+    }
+
     /// Initializes the logging system
     ///
     /// Needs to be called once at start of the game engine. Any log messages send
@@ -142,6 +153,14 @@ impl Logger {
         use std::fs::File;
 
         let log_file = Self::get_log_file_path(log_file_name);
+        // Keep the log of the previous run: players often restart the game after
+        // a problem, which would otherwise overwrite the log needed to report it.
+        let previous_log_file = Self::get_previous_log_file_path(&log_file);
+        let keep_previous_result = if log_file.exists() {
+            std::fs::rename(&log_file, &previous_log_file).err()
+        } else {
+            None
+        };
         let mut config = ConfigBuilder::default();
         config.set_target_level(LevelFilter::Error);
         config.set_thread_mode(ThreadLogMode::IDs);
@@ -161,6 +180,12 @@ impl Logger {
                     WriteLogger::new(LevelFilter::max(), config, f),
                 ]));
                 log::info!("Logging to file {:?}", &log_file);
+                if let Some(err) = keep_previous_result {
+                    warn!(
+                        "Failed to keep previous log as {:?}: {}",
+                        &previous_log_file, err
+                    );
+                }
             }
             Err(err) => {
                 RuntimeLevelFilter::init(CombinedLogger::new(vec![logger]));
@@ -195,5 +220,27 @@ impl Logger {
                     .build(),
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Logger;
+    use std::path::Path;
+
+    #[test]
+    fn previous_log_file_path_should_be_next_to_log_file() {
+        assert_eq!(
+            Logger::get_previous_log_file_path(Path::new("/tmp/ja2.log")),
+            Path::new("/tmp/ja2.previous.log")
+        );
+        assert_eq!(
+            Logger::get_previous_log_file_path(Path::new("ja2-launcher.log")),
+            Path::new("ja2-launcher.previous.log")
+        );
+        assert_eq!(
+            Logger::get_previous_log_file_path(Path::new("/tmp/ja2")),
+            Path::new("/tmp/ja2.previous")
+        );
     }
 }
