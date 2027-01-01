@@ -129,6 +129,7 @@ public:
 
 	uint8_t suppression_fire_modifier; // Scales AP loss from suppression (numerator of the AP-loss formula); vanilla 6, 0 disables AP loss
 	uint16_t suppression_fire_reaction_threshold; // Numerator of the stance-reaction threshold; vanilla 130, 0 = always react (1.13 behaviour), higher = more resistant
+	bool show_suppression_ap_loss; // Show the APs lost to suppression above the soldier
 
 	////////////////////////////////////////////////////////////
 	//

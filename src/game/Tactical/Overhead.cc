@@ -543,6 +543,24 @@ void ExecuteOverhead(void)
 					}
 				}
 
+				// Handle suppression AP loss counters
+				if (pSoldier->fDisplayAPLoss)
+				{
+					if (TIMECOUNTERDONE(pSoldier->APLossCounter, DAMAGE_DISPLAY_DELAY))
+					{
+						pSoldier->bDisplayAPLossCount++;
+						pSoldier->sAPLossX -= 1;
+						pSoldier->sAPLossY -= 1;
+					}
+
+					if (pSoldier->bDisplayAPLossCount >= 8)
+					{
+						pSoldier->bDisplayAPLossCount = 0;
+						pSoldier->sAPLoss             = 0;
+						pSoldier->fDisplayAPLoss      = false;
+					}
+				}
+
 				// Checkout fading
 				if (pSoldier->fBeginFade &&
 						TIMECOUNTERDONE(pSoldier->FadeCounter, NEW_FADE_DELAY))
@@ -5226,6 +5244,24 @@ static void HandleSuppressionFire(const SOLDIERTYPE* const targeted_merc, SOLDIE
 			// Reduce action points!
 			pSoldier->bActionPoints -= ubPointsLost;
 			pSoldier->ubAPsLostToSuppression = ubTotalPointsLost;
+
+			if (gamepolicy(show_suppression_ap_loss) && pSoldier->bInSector && pSoldier->bVisible != -1)
+			{
+				pSoldier->sAPLoss += ubPointsLost;
+				pSoldier->fDisplayAPLoss      = true;
+				pSoldier->bDisplayAPLossCount = 0;
+
+				if (pSoldier->ubBodyType == QUEENMONSTER)
+				{
+					pSoldier->sAPLossX = 0;
+					pSoldier->sAPLossY = 0;
+				}
+				else
+				{
+					pSoldier->sAPLossX = pSoldier->sBoundingBoxOffsetX;
+					pSoldier->sAPLossY = pSoldier->sBoundingBoxOffsetY;
+				}
+			}
 
 			if (pSoldier->uiStatusFlags & SOLDIER_PC && pSoldier->ubSuppressionPoints > 8 && pSoldier == targeted_merc)
 			{
