@@ -1,5 +1,6 @@
 #include "Map_Screen_Interface_Border.h"
 #include "Assignments.h"
+#include "Button_System.h"
 #include "Campaign_Types.h"
 #include "Debug.h"
 #include "Directories.h"
@@ -64,7 +65,6 @@ BOOLEAN fShowItemsFlag = FALSE;
 
 // buttons & button images
 GUIButtonRef giMapBorderButtons[6];
-static BUTTON_PICS* giMapBorderButtonsImage[6];
 
 extern void CancelMapUIMessage( void );
 
@@ -117,9 +117,11 @@ void RenderMapBorderEtaPopUp( void )
 
 static void MakeButton(UINT idx, UINT gfx, INT16 x, GUI_CALLBACK click, const ST::string& help)
 {
-	BUTTON_PICS* const img = LoadButtonImage(INTERFACEDIR "/map_border_buttons.sti", gfx, gfx + 9);
-	giMapBorderButtonsImage[idx] = img;
-	GUIButtonRef const btn = QuickCreateButtonNoMove(img, x, (STD_SCREEN_Y + 323), MSYS_PRIORITY_HIGH, click);
+	BUTTON_PICS * const img{ (idx == 0)
+		? LoadButtonImage(INTERFACEDIR "/map_border_buttons.sti", gfx, gfx + 9)
+		: UseLoadedButtonImage(giMapBorderButtons[0]->image, gfx, gfx + 9) };
+	GUIButtonRef const btn = QuickCreateButtonNoMove(img, x, (STD_SCREEN_Y + 323),
+		MSYS_PRIORITY_HIGH, std::move(click));
 	giMapBorderButtons[idx] = btn;
 	btn->SetFastHelpText(help);
 	btn->SetCursor(MSYS_NO_CURSOR);
@@ -152,12 +154,10 @@ void CreateButtonsForMapBorder(void)
 
 void DeleteMapBorderButtons( void )
 {
-	static_assert(std::size(giMapBorderButtonsImage) == std::size(giMapBorderButtons));
-
-	for (UINT8 ubCnt = 0; ubCnt < std::size(giMapBorderButtons); ++ubCnt)
+	for (auto & btnRef : giMapBorderButtons)
 	{
-		RemoveButton(giMapBorderButtons[ubCnt]);
-		UnloadButtonImage(giMapBorderButtonsImage[ubCnt]);
+		UnloadButtonImage(btnRef->image);
+		RemoveButton(btnRef);
 	}
 }
 
