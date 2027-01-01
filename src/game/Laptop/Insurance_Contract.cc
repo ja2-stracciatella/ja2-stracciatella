@@ -1082,62 +1082,38 @@ void PurchaseOrExtendInsuranceForSoldier( SOLDIERTYPE *pSoldier, UINT32 uiInsura
 {
 	Assert(pSoldier);
 
-	//if the user doesnt have insruance already,
-	if( !(pSoldier->usLifeInsurance ) )
-	{
-		//specify the start date of the contract
-		pSoldier->iStartOfInsuranceContract = CalcStartDayOfInsurance( pSoldier );
-		pSoldier->uiStartTimeOfInsuranceContract = GetWorldTotalMin();
-	}
-
-	//transfer money
 	INT32 const iAmountOfMoneyTransfer =
 		CalculateInsuranceContractCost(uiInsuranceLength, pSoldier->ubProfile);
 
-	//if the user did have insruance already,
-	if( pSoldier->usLifeInsurance )
+	if (!pSoldier->usLifeInsurance && LaptopSaveInfo.iCurrentBalance < iAmountOfMoneyTransfer)
 	{
-		//specify the start date of the contract
-		pSoldier->iStartOfInsuranceContract = CalcStartDayOfInsurance( pSoldier );
+		ST::string sText = GetInsuranceText(INS_MLTI_NOT_ENOUGH_FUNDS);
+		if( guiCurrentScreen == LAPTOP_SCREEN )
+			DoLapTopMessageBox( MSG_BOX_RED_ON_WHITE, sText, LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
+		else
+			DoMapMessageBox( MSG_BOX_RED_ON_WHITE, sText, MAP_SCREEN, MSG_BOX_FLAG_OK, NULL);
+		return;
 	}
 
-	//add transaction to finaces page
-	//if the player has life insurance
+	pSoldier->iStartOfInsuranceContract = CalcStartDayOfInsurance( pSoldier );
 	if( pSoldier->usLifeInsurance )
 	{
-		//if the player is extending the contract
 		if( iAmountOfMoneyTransfer > 0 )
 			AddTransactionToPlayersBook(	EXTENDED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -( iAmountOfMoneyTransfer ) );
 		else
 			SLOGA("negative Cost of Life Insurance, something went horribly wrong");
+
+		pSoldier->iTotalLengthOfInsuranceContract += uiInsuranceLength;
 	}
 	else
 	{
-		//if the player doesnt have enough money, tell him
-		if( LaptopSaveInfo.iCurrentBalance < iAmountOfMoneyTransfer )
-		{
-			ST::string sText = GetInsuranceText(INS_MLTI_NOT_ENOUGH_FUNDS);
-			if( guiCurrentScreen == LAPTOP_SCREEN )
-				DoLapTopMessageBox( MSG_BOX_RED_ON_WHITE, sText, LAPTOP_SCREEN, MSG_BOX_FLAG_OK, NULL);
-			else
-				DoMapMessageBox( MSG_BOX_RED_ON_WHITE, sText, MAP_SCREEN, MSG_BOX_FLAG_OK, NULL);
-		}
-		else
-		{
-			//else if the player has enought to cover the bill, let him
+		pSoldier->uiStartTimeOfInsuranceContract = GetWorldTotalMin();
+		AddTransactionToPlayersBook(PURCHASED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -iAmountOfMoneyTransfer);
+		AddHistoryToPlayersLog(HISTORY_PURCHASED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), SGPSector(-1, -1));
 
-			//the player just purchased life insurance
-			AddTransactionToPlayersBook(	PURCHASED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), -( iAmountOfMoneyTransfer ) );
-
-			//add an entry in the history page for the purchasing of life insurance
-			AddHistoryToPlayersLog(HISTORY_PURCHASED_INSURANCE, pSoldier->ubProfile, GetWorldTotalMin(), SGPSector(-1, -1));
-
-			//Set that we have life insurance
-			pSoldier->usLifeInsurance = 1;
-		}
+		pSoldier->usLifeInsurance = 1;
+		pSoldier->iTotalLengthOfInsuranceContract = uiInsuranceLength;
 	}
-
-	pSoldier->iTotalLengthOfInsuranceContract += uiInsuranceLength;
 
 	//make sure the length doesnt exceed the contract length
 	if( ( GetTimeRemainingOnSoldiersInsuranceContract( pSoldier ) ) > GetTimeRemainingOnSoldiersContract( pSoldier ) )
