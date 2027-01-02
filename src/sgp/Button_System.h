@@ -8,11 +8,9 @@
 
 
 #define MAX_BUTTONS     400
-#define MAX_BUTTON_PICS 256
 
 
 // Some GUI_BUTTON system defines
-#define BUTTON_NO_IMAGE    -1
 
 //effects how the button is rendered.
 #define BUTTON_TYPES (BUTTON_QUICK | BUTTON_GENERIC | BUTTON_HOT_SPOT | BUTTON_CHECKBOX)
@@ -30,7 +28,6 @@
 #define BUTTON_CHECKBOX         0x00001000
 #define BUTTON_NEWTOGGLE        0x00002000
 #define BUTTON_FORCE_UNDIRTY    0x00004000 // no matter what happens this buttons does NOT get marked dirty
-#define BUTTON_NO_DUPLICATE     0x80000000 // Exclude button from duplicate check
 
 
 extern SGPVSurface* ButtonDestBuffer;

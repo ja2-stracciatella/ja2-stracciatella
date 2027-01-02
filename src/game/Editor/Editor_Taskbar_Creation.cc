@@ -181,8 +181,6 @@ static void InitEditorMercsToolbar(void)
 	MakeButton(MERCS_INVENTORY,    134, 48, MercsInventoryModeCallback,  EDITORDIR "/mercinventory.sti",    "Inventory mode");
 	MakeButton(MERCS_PROFILE,      100, 74, MercsProfileModeCallback,    EDITORDIR "/mercprofile.sti",      "Profile ID mode");
 	MakeButton(MERCS_SCHEDULE,     134, 74, MercsScheduleModeCallback,   EDITORDIR "/mercschedule.sti",     "Schedule mode");
-	//Workaround for identical buttons.
-	iEditorButton[MERCS_SCHEDULE]->uiFlags |= BUTTON_NO_DUPLICATE;
 	MakeButton(MERCS_GLOWSCHEDULE, 134, 74, MercsScheduleModeCallback,   EDITORDIR "/mercglowschedule.sti", "Schedule mode");
 	HideEditorButton( MERCS_GLOWSCHEDULE );
 
