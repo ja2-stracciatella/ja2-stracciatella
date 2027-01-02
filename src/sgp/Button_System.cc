@@ -15,7 +15,9 @@
 
 #include <string_theory/string>
 
+#include <map>
 #include <stdexcept>
+#include <string>
 
 
 // Names of the default generic button image files.
@@ -26,10 +28,7 @@
 
 
 #define MSYS_STARTING_CURSORVAL 0
-
-
-#define GUI_BTN_NONE           0
-#define GUI_BTN_DUPLICATE_VOBJ 1
+constexpr int BUTTON_NO_IMAGE = -1;
 
 
 #define FOR_EACH_BUTTON(iter) \
@@ -54,17 +53,20 @@ BOOLEAN gfRenderHilights = TRUE;
 // Struct definition for the QuickButton pictures.
 struct BUTTON_PICS
 {
-	HVOBJECT vobj;      // The Image itself
+	SGPVObject const * vobj;      // The Image itself
 	INT32    Grayed;    // Index to use for a "Grayed-out" button
 	INT32    OffNormal; // Index to use when button is OFF
 	INT32    OffHilite; // Index to use when button is OFF w/ hilite on it
 	INT32    OnNormal;  // Index to use when button is ON
 	INT32    OnHilite;  // Index to use when button is ON w/ hilite on it
 	ButtonDimensions max; // width/height of largest image in use
-	UINT32   fFlags;    // Special image flags
-};
+	std::string const * key;  // Pointer to the key in the multimap (the filename)
 
-static BUTTON_PICS ButtonPictures[MAX_BUTTON_PICS];
+	inline static std::multimap<std::string, BUTTON_PICS> mmap;
+
+	static BUTTON_PICS * Create(std::string filename, INT32 Grayed,
+		INT32 OffNormal, INT32 OffHilite, INT32 OnNormal, INT32 OnHilite);
+};
 
 SGPVSurface* ButtonDestBuffer;
 
@@ -87,18 +89,6 @@ static BOOLEAN gfDelayButtonDeletion   = FALSE;
 static bool gfPendingButtonDeletion = false;
 
 
-// Finds an available slot for loading button pictures
-static BUTTON_PICS* FindFreeButtonSlot(void)
-{
-	// Search for a slot
-	FOR_EACH(BUTTON_PICS, i, ButtonPictures)
-	{
-		if (i->vobj == NULL) return i;
-	}
-	throw std::runtime_error("Out of button image slots");
-}
-
-
 static void SetMaxSize(BUTTON_PICS* const pics, const INT32 img_idx)
 {
 	if (img_idx == BUTTON_NO_IMAGE) return;
@@ -110,9 +100,30 @@ static void SetMaxSize(BUTTON_PICS* const pics, const INT32 img_idx)
 }
 
 
-static void InitButtonImage(BUTTON_PICS* const pics, const HVOBJECT VObj, const UINT32 Flags, const INT32 Grayed, const INT32 OffNormal, const INT32 OffHilite, const INT32 OnNormal, const INT32 OnHilite)
+BUTTON_PICS * BUTTON_PICS::Create(std::string filename, const INT32 Grayed,
+	const INT32 OffNormal, const INT32 OffHilite,
+	const INT32 OnNormal, const INT32 OnHilite)
 {
-	pics->vobj = VObj;
+	if (Grayed    == BUTTON_NO_IMAGE &&
+		OffNormal == BUTTON_NO_IMAGE &&
+		OffHilite == BUTTON_NO_IMAGE &&
+		OnNormal  == BUTTON_NO_IMAGE &&
+		OnHilite  == BUTTON_NO_IMAGE)
+	{
+		throw std::logic_error("No button pictures selected");
+	}
+
+	// Do we already have a BUTTON_PICS for this file?
+	auto it{ mmap.find(filename) };
+
+	auto newImageIt{ mmap.emplace(std::move(filename), BUTTON_PICS{}) };
+	BUTTON_PICS * pics{ &newImageIt->second };
+
+	// Load the video object for this filename if it is not already
+	// present, otherwise share the object with the instance we just found.
+	pics->vobj = (it == mmap.end())
+		? AddVideoObjectFromFile(newImageIt->first)
+		: it->second.vobj;
 
 	// Init the QuickButton image structure with indexes to use
 	pics->Grayed    = Grayed;
@@ -120,7 +131,6 @@ static void InitButtonImage(BUTTON_PICS* const pics, const HVOBJECT VObj, const 
 	pics->OffHilite = OffHilite;
 	pics->OnNormal  = OnNormal;
 	pics->OnHilite  = OnHilite;
-	pics->fFlags    = Flags;
 
 	// Fit the button size to the largest image in the set
 	pics->max.w = 0;
@@ -130,6 +140,11 @@ static void InitButtonImage(BUTTON_PICS* const pics, const HVOBJECT VObj, const 
 	SetMaxSize(pics, OffHilite);
 	SetMaxSize(pics, OnNormal);
 	SetMaxSize(pics, OnHilite);
+
+	// Save the key
+	pics->key = &newImageIt->first;
+
+	return pics;
 }
 
 
@@ -137,19 +152,7 @@ BUTTON_PICS* LoadButtonImage(const char* filename, INT32 Grayed, INT32 OffNormal
 {
 	AssertMsg(filename != NULL, "Attempting to LoadButtonImage() with null filename.");
 
-	if (Grayed    == BUTTON_NO_IMAGE &&
-			OffNormal == BUTTON_NO_IMAGE &&
-			OffHilite == BUTTON_NO_IMAGE &&
-			OnNormal  == BUTTON_NO_IMAGE &&
-			OnHilite  == BUTTON_NO_IMAGE)
-	{
-		throw std::logic_error("No button pictures selected");
-	}
-
-	BUTTON_PICS* const UseSlot = FindFreeButtonSlot();
-	SGPVObject*  const VObj    = AddVideoObjectFromFile(filename);
-	InitButtonImage(UseSlot, VObj, GUI_BTN_NONE, Grayed, OffNormal, OffHilite, OnNormal, OnHilite);
-	return UseSlot;
+	return BUTTON_PICS::Create({ filename }, Grayed, OffNormal, OffHilite, OnNormal, OnHilite);
 }
 
 
@@ -161,25 +164,7 @@ BUTTON_PICS* LoadButtonImage(char const* const filename, INT32 const off_normal,
 
 BUTTON_PICS* UseLoadedButtonImage(BUTTON_PICS* const LoadedImg, const INT32 Grayed, const INT32 OffNormal, const INT32 OffHilite, const INT32 OnNormal, const INT32 OnHilite)
 {
-	if (Grayed    == BUTTON_NO_IMAGE &&
-			OffNormal == BUTTON_NO_IMAGE &&
-			OffHilite == BUTTON_NO_IMAGE &&
-			OnNormal  == BUTTON_NO_IMAGE &&
-			OnHilite  == BUTTON_NO_IMAGE)
-	{
-		throw std::logic_error("No button pictures selected for pre-loaded button image");
-	}
-
-	// Is button image index given valid?
-	const HVOBJECT vobj = LoadedImg->vobj;
-	if (!vobj)
-	{
-		throw std::logic_error("Invalid button picture handle given for pre-loaded button image");
-	}
-
-	BUTTON_PICS* const UseSlot = FindFreeButtonSlot();
-	InitButtonImage(UseSlot, vobj, GUI_BTN_DUPLICATE_VOBJ, Grayed, OffNormal, OffHilite, OnNormal, OnHilite);
-	return UseSlot;
+	return BUTTON_PICS::Create(*LoadedImg->key, Grayed, OffNormal, OffHilite, OnNormal, OnHilite);
 }
 
 
@@ -191,34 +176,35 @@ BUTTON_PICS* UseLoadedButtonImage(BUTTON_PICS* const img, INT32 const off_normal
 
 void UnloadButtonImage(BUTTON_PICS* const pics)
 {
-	if (pics->vobj == NULL) return;
+	auto [ first, last ] = BUTTON_PICS::mmap.equal_range(*pics->key);
 
-	// If this is a duplicated button image, then don't trash the vobject
-	if (!(pics->fFlags & GUI_BTN_DUPLICATE_VOBJ))
+	bool found{ false };
+	if (first != last && std::next(first) == last)
 	{
-		/* Deleting a non-duplicate, so see if any dups present. if so, then convert
-		 * one of them to an original!
-		 */
-		FOR_EACH(BUTTON_PICS, other, ButtonPictures)
-		{
-			if (other == pics) continue;
-			if (other->vobj != pics->vobj) continue;
-			if (!(other->fFlags & GUI_BTN_DUPLICATE_VOBJ)) continue;
-
-			/* If we got here, then we got a duplicate object of the one we want to
-			 * delete, so convert it to an original!
-			 */
-			other->fFlags &= ~GUI_BTN_DUPLICATE_VOBJ;
-
-			// Now remove this button, but not its vobject
-			goto remove_pic;
-		}
-
+		// This is the only instance with this filename.
+		Assert(&first->second == pics);
 		DeleteVideoObject(pics->vobj);
+		found = true;
+	}
+	else
+	{
+		// We have to look for this specific instance.
+		for (; first != last; ++first)
+		{
+			if (&first->second == pics)
+			{
+				found = true;
+				break;
+			}
+		}
 	}
 
-remove_pic:
-	pics->vobj = NULL;
+	if (!found)
+	{
+		throw std::logic_error("Attempted to unload invalid BUTTON_PICS");
+	}
+
+	BUTTON_PICS::mmap.erase(first);
 }
 
 
@@ -248,18 +234,6 @@ void EnableButton(GUIButtonRef const b, bool const enable)
  */
 static void InitializeButtonImageManager(void)
 {
-	// Blank out all QuickButton images
-	for (int x = 0; x < MAX_BUTTON_PICS; ++x)
-	{
-		BUTTON_PICS* const pics = &ButtonPictures[x];
-		pics->vobj      = NULL;
-		pics->Grayed    = -1;
-		pics->OffNormal = -1;
-		pics->OffHilite = -1;
-		pics->OnNormal  = -1;
-		pics->OnHilite  = -1;
-	}
-
 	// Blank out all Generic button data
 	GenericButtonOffNormal  = NULL;
 	GenericButtonOffHilite  = NULL;
@@ -308,9 +282,12 @@ void UnloadGenericButtonIcon(GenericIcon icon)
 static void ShutdownButtonImageManager(void)
 {
 	// Remove all QuickButton images
-	FOR_EACH(BUTTON_PICS, i, ButtonPictures)
+	auto & map{ BUTTON_PICS::mmap };
+	while (!map.empty())
 	{
-		if (i->vobj != NULL) UnloadButtonImage(i);
+		auto firstImageIt{ map.begin() };
+		DeleteVideoObject(firstImageIt->second.vobj);
+		map.erase(firstImageIt->first);
 	}
 
 	// Remove all GenericButton images
