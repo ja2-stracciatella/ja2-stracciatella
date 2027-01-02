@@ -283,7 +283,7 @@ static MOUSE_REGION gHelpScreenScrollArea;
 static GUIButtonRef gHelpScreenDontShowHelpAgainToggle;
 
 
-static BUTTON_PICS* giHelpScreenButtonsImage[HELP_SCREEN_NUM_BTNS];
+static BUTTON_PICS* giHelpScreenButtonsImage;
 static GUIButtonRef guiHelpScreenBtns[HELP_SCREEN_NUM_BTNS];
 
 static BUTTON_PICS* giExitBtnImage;
@@ -679,16 +679,18 @@ static void ExitHelpScreen(void)
 
 	//remove the exit button
 	RemoveButton( guiHelpScreenExitBtn );
+	UnloadButtonImage(giExitBtnImage);
 
 	//if there are any buttons, remove them
 	if( gHelpScreen.bNumberOfButtons != 0 )
 	{
 		for( i=0; i< gHelpScreen.bNumberOfButtons; i++ )
 		{
-			UnloadButtonImage( giHelpScreenButtonsImage[i] );
 			RemoveButton( guiHelpScreenBtns[i] );
 		}
+		UnloadButtonImage(giHelpScreenButtonsImage);
 	}
+
 
 	//destroy the text buffer for the help screen
 	DestroyHelpScreenTextBuffer();
@@ -828,6 +830,7 @@ static void CreateHelpScreenButtons(void)
 		usPosY = HELP_SCREEN_BTN_OFFSET_Y + gHelpScreen.usScreenLocY;
 
 		EDTFile helpFile{ EDTFile::HELP };
+		giHelpScreenButtonsImage = UseLoadedButtonImage(giExitBtnImage, -1, 1, 5, 3, 7);
 		auto const& buttonNumbers{ gHelpScreenBtnTextRecordNum[gHelpScreen.bCurrentHelpScreen] };
 		//loop through all the buttons, and create them
 		for( i=0; i< gHelpScreen.bNumberOfButtons; i++ )
@@ -835,9 +838,7 @@ static void CreateHelpScreenButtons(void)
 			//get the text for the button
 			auto const sText{ helpFile.at(buttonNumbers[i]) };
 
-			giHelpScreenButtonsImage[i] = UseLoadedButtonImage( giExitBtnImage, -1,1,5,3,7 );
-
-			guiHelpScreenBtns[i] = CreateIconAndTextButton( giHelpScreenButtonsImage[i], sText,
+			guiHelpScreenBtns[i] = CreateIconAndTextButton(giHelpScreenButtonsImage, sText,
 									HELP_SCREEN_BTN_FONT,
 									HELP_SCREEN_BTN_FONT_ON_COLOR, DEFAULT_SHADOW,
 									HELP_SCREEN_BTN_FONT_OFF_COLOR, DEFAULT_SHADOW,
