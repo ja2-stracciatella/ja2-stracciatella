@@ -143,7 +143,7 @@ INT32 GetSkillCheckPenaltyForFatigue( const SOLDIERTYPE *pSoldier, INT32 iSkill 
 	return( ( (iSkill * GetPenaltyForFatigue( pSoldier ) ) / 100) / 2 );
 }
 
-INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT8 bChanceMod )
+INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT16 bChanceMod )
 {
 	INT32   iSkill;
 	INT32   iChance;

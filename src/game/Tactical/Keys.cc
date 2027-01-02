@@ -256,12 +256,12 @@ BOOLEAN AttemptToCrowbarLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 	if ( LockTable[pDoor->ubLockID].ubSmashDifficulty == OPENING_NOT_POSSIBLE )
 	{
 		// do this to get 'can't do this' messages
-		iResult = SkillCheck( pSoldier, OPEN_WITH_CROWBAR, (INT8) ( -100 ) );
+		iResult = SkillCheck( pSoldier, OPEN_WITH_CROWBAR, -100 );
 		iResult = -100;
 	}
 	else
 	{
-		iResult = SkillCheck( pSoldier, OPEN_WITH_CROWBAR, (INT8) ( - (INT8) (LockTable[pDoor->ubLockID].ubSmashDifficulty - pDoor->bLockDamage) ) );
+		iResult = SkillCheck( pSoldier, OPEN_WITH_CROWBAR, -(LockTable[pDoor->ubLockID].ubSmashDifficulty - pDoor->bLockDamage) );
 	}
 
 	if (iResult > 0)
@@ -333,12 +333,12 @@ BOOLEAN AttemptToSmashDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 	if ( pLock->ubSmashDifficulty == OPENING_NOT_POSSIBLE )
 	{
 		// do this to get 'can't do this' messages
-		iResult = SkillCheck( pSoldier, SMASH_DOOR_CHECK, (INT8) ( -100 ) );
+		iResult = SkillCheck( pSoldier, SMASH_DOOR_CHECK, -100 );
 		iResult = -100;
 	}
 	else
 	{
-		iResult = SkillCheck( pSoldier, SMASH_DOOR_CHECK, (INT8) ( - (INT8) (LockTable[pDoor->ubLockID].ubSmashDifficulty - pDoor->bLockDamage) ) );
+		iResult = SkillCheck( pSoldier, SMASH_DOOR_CHECK, -(LockTable[pDoor->ubLockID].ubSmashDifficulty - pDoor->bLockDamage) );
 	}
 	if (iResult > 0)
 	{
@@ -406,12 +406,12 @@ BOOLEAN AttemptToPickLock( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 	if ( pLock->ubPickDifficulty == OPENING_NOT_POSSIBLE )
 	{
 		// do this to get 'can't do this' messages
-		iResult = SkillCheck( pSoldier, bReason, (INT8) ( -100 ) );
+		iResult = SkillCheck( pSoldier, bReason, -100 );
 		iResult = -100;
 	}
 	else
 	{
-		iResult = SkillCheck( pSoldier, bReason, (INT8) ( - (INT8) (pLock->ubPickDifficulty) ) );
+		iResult = SkillCheck( pSoldier, bReason, -pLock->ubPickDifficulty );
 	}
 	if (iResult > 0)
 	{
@@ -441,11 +441,11 @@ BOOLEAN AttemptToUntrapDoor( SOLDIERTYPE * pSoldier, DOOR * pDoor )
 	// See if we measure up to the task.
 	if ( pDoor->ubTrapID == EXPLOSION  )
 	{
-		iResult = SkillCheck( pSoldier, DISARM_TRAP_CHECK, static_cast<int8_t>(-pDoor->ubTrapLevel * 7) );
+		iResult = SkillCheck( pSoldier, DISARM_TRAP_CHECK, -pDoor->ubTrapLevel * 7 );
 	}
 	else
 	{
-		iResult = SkillCheck( pSoldier, DISARM_ELECTRONIC_TRAP_CHECK, static_cast<int8_t>(-pDoor->ubTrapLevel * 7) );
+		iResult = SkillCheck( pSoldier, DISARM_ELECTRONIC_TRAP_CHECK, -pDoor->ubTrapLevel * 7 );
 	}
 
 	if (iResult > 0)
