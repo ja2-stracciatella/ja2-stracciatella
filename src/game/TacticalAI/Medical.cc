@@ -115,6 +115,7 @@ BOOLEAN CanAutoBandage( BOOLEAN fDoFullCheck )
 		return( FALSE );
 	}
 
+	const SOLDIERTYPE* next_patient = nullptr;
 	CFOR_EACH_IN_TEAM(pSoldier, OUR_TEAM)
 	{
 		// can this character be helped out by a teammate?
@@ -124,28 +125,25 @@ BOOLEAN CanAutoBandage( BOOLEAN fDoFullCheck )
 			ubPatients++;
 			if (fDoFullCheck)
 			{
-				if (soldier_for_full_check == NULL)
+				if (pSoldier == soldier_for_full_check)
 				{
-					// do this guy NEXT time around
-					soldier_for_full_check = pSoldier;
-				}
-				else if (pSoldier == soldier_for_full_check)
-				{
-					// test this guy
 					if (!FullPatientCheck(pSoldier))
 					{
-						// shit!
 						gfAutoBandageFailed = TRUE;
 						return( FALSE );
 					}
-					// set soldier for full check to NULL; will be set to someone later in loop, or to
-					// the first guy on the next pass
-					soldier_for_full_check = NULL;
+					// Resume with the next patient after the one we just checked.
+					next_patient = nullptr;
+				}
+				else if (!next_patient)
+				{
+					// Keep the first patient as a fallback if the pending one recovered or left.
+					next_patient = pSoldier;
 				}
 			}
 		}
-		// is this guy REACHABLE??
 	}
+	if (fDoFullCheck) soldier_for_full_check = next_patient;
 
 	if ( ubPatients == 0 )
 	{
